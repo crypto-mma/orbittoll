@@ -1,0 +1,25 @@
+# Secrets and local state
+.env
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+
+# Build output
+target/
+test_snapshots/
+.stellar/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# OS
+.DS_Store

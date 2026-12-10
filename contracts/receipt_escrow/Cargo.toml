@@ -1,0 +1,18 @@
+[package]
+name = "receipt-escrow"
+version = "0.1.0"
+description = "OrbitToll ReceiptEscrow: refundable x402 escrow with on-chain receipt verification"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
