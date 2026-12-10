@@ -1,0 +1,160 @@
+{
+  "network": "stellar:testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "contractId": "CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37",
+  "contractUrl": "https://stellar.expert/explorer/testnet/contract/CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37",
+  "wasmSha256": "437ddfd4e871e0de39dc1b462cc486154933dbea3fd4f1bd6790659f2d8d4d7d",
+  "token": {
+    "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "asset": "native XLM (Stellar Asset Contract)"
+  },
+  "accounts": {
+    "payer": "GDBQMQMGRRCS4TYYXEPLNW4U6XL43A7ZTNW3G7P3S575UHKPWGZDLCR2",
+    "payee": "GDDE43TV2LI7E4W4ZP4CO6KXWXIMJTSA53HU2S3KKHMGFZLARTEWQPUD"
+  },
+  "deployment": [
+    {
+      "function": "upload_wasm",
+      "hash": "d8c6b9553134babbd90c006a48c072b946e607ef40690cbaf514753d1e6a597c",
+      "successful": true,
+      "ledger": 6179632,
+      "createdAt": "2026-12-10T16:56:51Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/d8c6b9553134babbd90c006a48c072b946e607ef40690cbaf514753d1e6a597c"
+    },
+    {
+      "function": "create_contract",
+      "hash": "319cb5b9cfda296e1b180ec791cc965b0c19fe10d5ac4d7bf23219c05c14ecd9",
+      "successful": true,
+      "ledger": 6179633,
+      "createdAt": "2026-12-10T16:56:56Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/319cb5b9cfda296e1b180ec791cc965b0c19fe10d5ac4d7bf23219c05c14ecd9"
+    }
+  ],
+  "transactions": [
+    {
+      "function": "pay_and_lock",
+      "scenario": "happy path (agent + paywall)",
+      "hash": "8089e98dd2098365303f82cb1f55bf761cccf294913283c4f5df65a68c97dbe7",
+      "lockId": "94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47",
+      "amountStroops": 1000000,
+      "successful": true,
+      "ledger": 6179689,
+      "createdAt": "2026-12-10T17:01:36Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/8089e98dd2098365303f82cb1f55bf761cccf294913283c4f5df65a68c97dbe7"
+    },
+    {
+      "function": "settle_with_receipt",
+      "scenario": "happy path (agent + paywall)",
+      "hash": "07b9cc6db35b86865ac86d2d288e82b59ce9187435e46d3bb3496b9cade7e828",
+      "lockId": "94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47",
+      "payoutStroops": 1000000,
+      "receiptHash": "68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff",
+      "successful": true,
+      "ledger": 6179690,
+      "createdAt": "2026-12-10T17:01:41Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/07b9cc6db35b86865ac86d2d288e82b59ce9187435e46d3bb3496b9cade7e828"
+    },
+    {
+      "function": "pay_and_lock",
+      "scenario": "fault: upstream 500 (agent + paywall)",
+      "hash": "be6ab3b50fc916ba5baf1326e839c46176d9bf96132400530512966b31a0097d",
+      "lockId": "77bb158eb92954392b2efea8b08a3579bc42992de771b473871cb84f6176d134",
+      "amountStroops": 1000000,
+      "successful": true,
+      "ledger": 6179691,
+      "createdAt": "2026-12-10T17:01:46Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/be6ab3b50fc916ba5baf1326e839c46176d9bf96132400530512966b31a0097d"
+    },
+    {
+      "function": "refund_expired",
+      "scenario": "fault: upstream 500 (agent reclaims)",
+      "hash": "633eca76fb5d0afe0ff84000d3da944a385c8fb089800a350dbd864c6ab3fcc9",
+      "lockId": "77bb158eb92954392b2efea8b08a3579bc42992de771b473871cb84f6176d134",
+      "refundedStroops": 1000000,
+      "successful": true,
+      "ledger": 6179700,
+      "createdAt": "2026-12-10T17:02:31Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/633eca76fb5d0afe0ff84000d3da944a385c8fb089800a350dbd864c6ab3fcc9"
+    },
+    {
+      "function": "pay_and_lock",
+      "scenario": "partial capture (direct)",
+      "hash": "cd3c7641641bd0c67a9f5860de7e74078920b15205c0e26b78187669a62a1a96",
+      "lockId": "5d61d69e4459bae985baca3cd6289d7d45b76bec8a97b9423745f8a60bb43fd9",
+      "amountStroops": 10000000,
+      "successful": true,
+      "ledger": 6179701,
+      "createdAt": "2026-12-10T17:02:36Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/cd3c7641641bd0c67a9f5860de7e74078920b15205c0e26b78187669a62a1a96"
+    },
+    {
+      "function": "settle_with_receipt",
+      "scenario": "partial capture (direct)",
+      "hash": "edc17cd96dc0f026aa2885d774e57c61740bc8d69912db2fddd743df7693044b",
+      "lockId": "5d61d69e4459bae985baca3cd6289d7d45b76bec8a97b9423745f8a60bb43fd9",
+      "payoutStroops": 7000000,
+      "remainderStroops": 3000000,
+      "receiptHash": "af06594e78e94f2813777a246cca6008debf4eebe11aea4e25d1238ca0ff7924",
+      "successful": true,
+      "ledger": 6179702,
+      "createdAt": "2026-12-10T17:02:41Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/edc17cd96dc0f026aa2885d774e57c61740bc8d69912db2fddd743df7693044b"
+    },
+    {
+      "function": "pay_and_lock",
+      "scenario": "permissionless refund (direct)",
+      "hash": "7da847b2927925a5542c893ca16fef98dc2bee7fef77109bb8a6860e0cbba734",
+      "lockId": "2f0c7333295f7f9c93243d311b1e81fdea9fed2f203418720e5f4fc1dc70a0dd",
+      "amountStroops": 5000000,
+      "successful": true,
+      "ledger": 6179703,
+      "createdAt": "2026-12-10T17:02:46Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/7da847b2927925a5542c893ca16fef98dc2bee7fef77109bb8a6860e0cbba734"
+    },
+    {
+      "function": "refund_expired",
+      "scenario": "permissionless refund signed by payee",
+      "hash": "d6ae884ef28e6ceb88ac899ef0e1fd434da54b82b8e1e7ce62e16a4727cc8e09",
+      "lockId": "2f0c7333295f7f9c93243d311b1e81fdea9fed2f203418720e5f4fc1dc70a0dd",
+      "refundedStroops": 5000000,
+      "caller": "GDDE43TV2LI7E4W4ZP4CO6KXWXIMJTSA53HU2S3KKHMGFZLARTEWQPUD",
+      "successful": true,
+      "ledger": 6179710,
+      "createdAt": "2026-12-10T17:03:21Z",
+      "url": "https://stellar.expert/explorer/testnet/tx/d6ae884ef28e6ceb88ac899ef0e1fd434da54b82b8e1e7ce62e16a4727cc8e09"
+    }
+  ],
+  "adversarialSimulations": [
+    {
+      "case": "replay lock_id",
+      "expected": "ALREADY_EXISTS",
+      "observed": "ALREADY_EXISTS"
+    },
+    {
+      "case": "refund before expiry",
+      "expected": "NOT_EXPIRED",
+      "observed": "NOT_EXPIRED"
+    },
+    {
+      "case": "settle after expiry",
+      "expected": "EXPIRED",
+      "observed": "EXPIRED"
+    },
+    {
+      "case": "double refund",
+      "expected": "NOT_LOCKED",
+      "observed": "NOT_LOCKED"
+    }
+  ],
+  "happyPathReceipt": {
+    "lockId": "94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47",
+    "requestHash": "e6bced350f5136bf6896bc4f3ec85176bf47f4471ea63dfdfa72e3e1fe718e9d",
+    "responseHash": "1db59425fb31e5f57714425558441b50ea971e028dfc7941e064d5e9038e131e",
+    "schemaHash": "9d6b704bda968495d3d27f6af075ce1d353a4247a30de09c649638a6deb52b49",
+    "receiptHash": "68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff",
+    "responseBody": "{\"ask\":\"0.41260\",\"bid\":\"0.41200\",\"pair\":\"XLM-USDC\",\"sequence\":1,\"venue\":\"orbittoll-demo-feed\"}"
+  },
+  "verifiedVia": "https://horizon-testnet.stellar.org/transactions/<hash> (successful: true)",
+  "verifiedAt": "2026-12-10T17:03:32Z"
+}

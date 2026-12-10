@@ -1,0 +1,126 @@
+{
+  "benchmark": "unrecovered spend on failed paid API calls",
+  "n": 30,
+  "matrix": {
+    "healthy": 15,
+    "500": 5,
+    "corrupt_schema": 5,
+    "timeout": 5
+  },
+  "priceStroops": 1000000,
+  "slaTimeoutSeconds": 0.05,
+  "arms": {
+    "exact-x402": {
+      "calls": 30,
+      "healthyCalls": 15,
+      "failedCalls": 15,
+      "healthyDelivered": 15,
+      "spendOnFailedCallsStroops": 15000000,
+      "recoveredStroops": 0,
+      "unrecoveredStroops": 15000000,
+      "unrecoveredSpendPct": 100.0,
+      "receiptsVerified": null,
+      "byFault": {
+        "500": {
+          "calls": 5,
+          "unrecoveredStroops": 5000000
+        },
+        "corrupt_schema": {
+          "calls": 5,
+          "unrecoveredStroops": 5000000
+        },
+        "timeout": {
+          "calls": 5,
+          "unrecoveredStroops": 5000000
+        }
+      },
+      "payerNetSpendStroops": 30000000
+    },
+    "orbittoll": {
+      "calls": 30,
+      "healthyCalls": 15,
+      "failedCalls": 15,
+      "healthyDelivered": 15,
+      "spendOnFailedCallsStroops": 15000000,
+      "recoveredStroops": 15000000,
+      "unrecoveredStroops": 0,
+      "unrecoveredSpendPct": 0.0,
+      "receiptsVerified": 15,
+      "byFault": {
+        "500": {
+          "calls": 5,
+          "unrecoveredStroops": 0
+        },
+        "corrupt_schema": {
+          "calls": 5,
+          "unrecoveredStroops": 0
+        },
+        "timeout": {
+          "calls": 5,
+          "unrecoveredStroops": 0
+        }
+      },
+      "payerNetSpendStroops": 15000000,
+      "escrowBalanceAfterStroops": 0,
+      "outcomes": {
+        "settled_verified": 15,
+        "refunded": 15
+      },
+      "recoveryLatencyLedgers": 9
+    }
+  },
+  "adversarial": {
+    "rejected": 4,
+    "total": 4,
+    "cases": [
+      {
+        "case": "replay lock_id",
+        "expected": "ALREADY_EXISTS",
+        "observed": "ALREADY_EXISTS",
+        "rejected": true
+      },
+      {
+        "case": "refund before expiry",
+        "expected": "NOT_EXPIRED",
+        "observed": "NOT_EXPIRED",
+        "rejected": true
+      },
+      {
+        "case": "settle after expiry",
+        "expected": "EXPIRED",
+        "observed": "EXPIRED",
+        "rejected": true
+      },
+      {
+        "case": "double refund",
+        "expected": "NOT_LOCKED",
+        "observed": "NOT_LOCKED",
+        "rejected": true
+      }
+    ],
+    "liveTestnetSimulation": [
+      {
+        "case": "replay lock_id",
+        "expected": "ALREADY_EXISTS",
+        "observed": "ALREADY_EXISTS"
+      },
+      {
+        "case": "refund before expiry",
+        "expected": "NOT_EXPIRED",
+        "observed": "NOT_EXPIRED"
+      },
+      {
+        "case": "settle after expiry",
+        "expected": "EXPIRED",
+        "observed": "EXPIRED"
+      },
+      {
+        "case": "double refund",
+        "expected": "NOT_LOCKED",
+        "observed": "NOT_LOCKED"
+      }
+    ]
+  },
+  "conditions": "In-process FastAPI over httpx ASGI transport; OrbitToll arm uses the InMemoryEscrowBackend twin of ReceiptEscrow; exact arm settles on the same in-memory token ledger before serving.",
+  "runtimeSeconds": 8.84
+}
