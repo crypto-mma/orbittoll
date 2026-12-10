@@ -142,8 +142,11 @@ from orbittoll.middleware import PaywallContext, orbittoll_paywall
 
 app.state.orbittoll = PaywallContext(backend=backend, payee=payee_signer, token=xlm_sac_id)
 
+
 @app.get("/v1/quote")
-@orbittoll_paywall(1_000_000, response_schema=Quote, expiry_ledgers=8, safety_margin_ledgers=2, timeout_s=5.0)
+@orbittoll_paywall(
+    1_000_000, response_schema=Quote, expiry_ledgers=8, safety_margin_ledgers=2, timeout_s=5.0
+)
 async def quote(request: Request, pair: str) -> Quote: ...
 ```
 
