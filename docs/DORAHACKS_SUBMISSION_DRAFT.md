@@ -1,6 +1,6 @@
 # DoraHacks submission draft: OrbitToll
 
-Ready to paste into the Stellar Hacks: Full Orbit BUIDL form. Replace `<REPO_URL>` with the public repository link before submitting.
+Ready to paste into the Stellar Hacks: Full Orbit BUIDL form.
 
 ---
 
@@ -14,7 +14,7 @@ Refundable x402 payments for AI agents: Soroban escrow that pays an API only for
 
 ## Links
 
-- Repository: `<REPO_URL>` (MIT)
+- Repository: https://github.com/crypto-mma/orbittoll (MIT)
 - Testnet contract: https://stellar.expert/explorer/testnet/contract/CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37
 - Contract ID: `CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37`
 - Network: Stellar Testnet (`Test SDF Network ; September 2015`), token: native XLM Stellar Asset Contract `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
