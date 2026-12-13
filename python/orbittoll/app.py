@@ -39,6 +39,13 @@ SCENARIOS = {
     "timeout": "timeout",
 }
 DEMO_FUNDS = 1_000 * 10_000_000
+# Why the paywall withheld payment, in words a viewer can match to the button
+# they pressed. The status the agent saw is appended from the event itself.
+WITHHELD_CAUSE = {
+    "upstream_5xx": "upstream returned 500",
+    "schema_invalid": "response failed the Quote schema",
+    "timeout": "upstream missed the SLA timeout",
+}
 
 
 class Quote(BaseModel):
@@ -87,6 +94,7 @@ class EscrowBook:
                 "lockId": lock_id,
                 "scenario": scenario,
                 "status": "Locked",
+                "amount": event.get("amount"),
                 "expiryLedger": event.get("expiryLedger"),
                 "lockTx": event.get("tx"),
                 "settleTx": None,
@@ -114,6 +122,10 @@ class EscrowBook:
 
     def list(self) -> list[dict[str, Any]]:
         return list(reversed(self.rows.values()))
+
+    def clear(self) -> None:
+        self.rows.clear()
+        self.current = ""
 
 
 def build_backend(settings: Settings) -> tuple[EscrowBackend, Signer, Signer]:
@@ -220,6 +232,17 @@ def create_app(
         ledger = await asyncio.to_thread(backend.latest_ledger)
         return {"currentLedger": ledger, "rows": book.list()}
 
+    @app.post("/api/reset")
+    async def reset() -> dict[str, Any]:
+        """Clears the demo's escrow table, budget, strikes and denylist.
+
+        Waits for any run in flight. On-chain state and `/api/proof` are untouched.
+        """
+        await agent.reset()
+        book.clear()
+        ledger = await asyncio.to_thread(backend.latest_ledger)
+        return {"status": "reset", "currentLedger": ledger, "budget": agent.guard.snapshot()}
+
     @app.get("/api/demo/run")
     async def demo_run(scenario: str = "happy") -> StreamingResponse:
         fault = SCENARIOS.get(scenario)
@@ -242,7 +265,7 @@ async def _stream_run(
 
     def emit(event: dict[str, Any]) -> None:
         book.record(scenario, event, simulated)
-        queue.put_nowait(_with_links(event, simulated))
+        queue.put_nowait(_with_links(_explain(event), simulated))
 
     task = asyncio.create_task(agent.run(path, emit=emit))
     while not (task.done() and queue.empty()):
@@ -261,6 +284,19 @@ async def _stream_run(
         "budget": agent.guard.snapshot(),
     }
     yield f"data: {json.dumps(summary)}\n\n"
+
+
+def _explain(event: dict[str, Any]) -> dict[str, Any]:
+    """Spells out why a paid call was not settled, e.g. why a 500 shows as 502."""
+    info = event.get("paymentResponse") or {}
+    reason = info.get("reason")
+    if event["step"] != "retry_paid_call" or info.get("settled") or reason not in WITHHELD_CAUSE:
+        return event
+    message = (
+        f"{WITHHELD_CAUSE[reason]} -> paywall answered {event.get('statusCode')} ({reason}), "
+        "payment not settled"
+    )
+    return {**event, "message": message}
 
 
 def _with_links(event: dict[str, Any], simulated: bool) -> dict[str, Any]:

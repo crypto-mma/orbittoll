@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import json
 import os
 import sqlite3
 import threading
@@ -172,8 +173,16 @@ def orbittoll_paywall(
     """Charge `amount_stroops` per call through `ReceiptEscrow`.
 
     The wrapped route must take `request: Request`. It may return a dict, a
-    Pydantic model or a `Response`; anything other than a schema-valid 200 is
-    withheld and never settled, so the payer can reclaim the lock after expiry.
+    Pydantic model, or a `Response` such as `JSONResponse` whose status is 200,
+    whose media type is JSON and whose body is already rendered. Whatever form
+    it takes, the payload is checked against `response_schema`, served as
+    canonical JSON, and that exact body is hashed into the receipt.
+
+    Anything else is withheld and never settled, so the payer can reclaim the
+    lock after expiry: a handler error (`upstream_5xx`), a timeout (`timeout`),
+    a `Response` with status 5xx (`upstream_5xx`) or any other non-200 status
+    (`upstream_status`), a streaming, file or non-JSON `Response`
+    (`unhashable_response`), or a payload that fails the schema (`schema_invalid`).
     """
     terms = PaywallTerms(
         amount_stroops, response_schema, expiry_ledgers, safety_margin_ledgers, timeout_s
@@ -313,17 +322,34 @@ async def _run_checked(run_handler: Callable[[], Awaitable[Any]], terms: Paywall
     except Exception as exc:
         raise Fault("upstream_5xx", 502) from exc
     if isinstance(result, Response):
-        if result.status_code >= 500:
-            raise Fault("upstream_5xx", 502)
-        if result.status_code != 200:
-            raise Fault("upstream_status", 502)
-        raise Fault("unhashable_response", 502)
-    payload = result.model_dump(mode="json") if isinstance(result, BaseModel) else result
+        payload = _json_payload(result)
+    elif isinstance(result, BaseModel):
+        payload = result.model_dump(mode="json")
+    else:
+        payload = result
     try:
         terms.response_schema.model_validate(payload)
     except ValidationError as exc:
         raise Fault("schema_invalid", 422) from exc
     return payload
+
+
+def _json_payload(response: Response) -> Any:
+    """Reads the JSON payload of a rendered 200 response, or raises a Fault."""
+    if response.status_code >= 500:
+        raise Fault("upstream_5xx", 502)
+    if response.status_code != 200:
+        raise Fault("upstream_status", 502)
+    media_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
+    is_json = media_type == "application/json" or media_type.endswith("+json")
+    # Streaming and file responses have no rendered `body` to hash.
+    body = getattr(response, "body", None)
+    if not is_json or not isinstance(body, bytes | memoryview):
+        raise Fault("unhashable_response", 502)
+    try:
+        return json.loads(bytes(body))
+    except ValueError as exc:
+        raise Fault("unhashable_response", 502) from exc
 
 
 def _withhold(ctx: PaywallContext, lock_id: bytes, lock: LockRecord, fault: Fault) -> JSONResponse:

@@ -93,6 +93,12 @@ class Guardrails:
     def quarantine(self, payee: str) -> None:
         self.denylist.add(payee)
 
+    def reset(self) -> None:
+        self.spent = 0
+        self.open_locks.clear()
+        self.strikes.clear()
+        self.denylist.clear()
+
     def snapshot(self) -> dict[str, Any]:
         return {
             "spent": self.spent,
@@ -100,6 +106,7 @@ class Guardrails:
             "budget": self.policy.session_budget,
             "openLocks": len(self.open_locks),
             "strikes": dict(self.strikes),
+            "strikeLimit": self.policy.strike_limit,
             "denylist": sorted(self.denylist),
         }
 
@@ -154,6 +161,11 @@ class OrbitTollAgent:
             finally:
                 self._emit = None
             return cast(AgentState, result)
+
+    async def reset(self) -> None:
+        """Clears spend, strikes and the denylist once no run is in flight."""
+        async with self._run_lock:
+            self.guard.reset()
 
     def _log(self, step: str, message: str, **data: Any) -> list[dict[str, Any]]:
         event = _event(step, message, **data)
@@ -281,6 +293,7 @@ class OrbitTollAgent:
                 f"locked {offer.amount} stroops until ledger {expiry}",
                 lockId=lock_id.hex(),
                 tx=tx,
+                amount=offer.amount,
                 expiryLedger=expiry,
                 budget=self.guard.snapshot(),
             ),
@@ -295,11 +308,22 @@ class OrbitTollAgent:
             request_hash=bytes.fromhex(state["request_hash"]),
             nonce=offer.nonce,
         )
-        response = await self.http.get(
-            state["path"],
-            headers={protocol.PAYMENT_SIGNATURE: payment.to_header()},
-            timeout=offer.max_timeout_seconds,
-        )
+        try:
+            response = await self.http.get(
+                state["path"],
+                headers={protocol.PAYMENT_SIGNATURE: payment.to_header()},
+                timeout=offer.max_timeout_seconds,
+            )
+        except httpx.HTTPError as exc:
+            # No answer reached the agent, so treat the call as failed and let
+            # reclaim_expired return the lock once it expires.
+            reason = f"transport_error:{type(exc).__name__}"
+            failed = {"settled": False, "reason": reason}
+            return {
+                "status_code": 0,
+                "payment_response": failed,
+                "events": self._log("retry_paid_call", reason, paymentResponse=failed),
+            }
         header = response.headers.get(protocol.PAYMENT_RESPONSE)
         info = protocol.decode_header(header) if header else {}
         detail = "settled" if info.get("settled") else info.get("reason") or response.text[:80]
@@ -308,7 +332,10 @@ class OrbitTollAgent:
             "body": response.content.decode("utf-8", errors="replace"),
             "payment_response": info,
             "events": self._log(
-                "retry_paid_call", f"HTTP {response.status_code}: {detail}", paymentResponse=info
+                "retry_paid_call",
+                f"HTTP {response.status_code}: {detail}",
+                statusCode=response.status_code,
+                paymentResponse=info,
             ),
         }
 

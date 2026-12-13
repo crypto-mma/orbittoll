@@ -3,49 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>OrbitToll: refundable x402 escrow on Stellar</title>
 <style>
   :root {
-    --bg: #0b0e14; --panel: #131824; --line: #232b3b; --text: #e6e9ef; --muted: #8b93a7;
+    color-scheme: dark;
+    --bg: #0b0e14; --panel: #131824; --sunken: #0a0d13; --line: #232b3b; --text: #e6e9ef; --muted: #8b93a7;
     --accent: #7aa2ff; --ok: #3ccf91; --warn: #f5b84b; --bad: #ff6b6b;
+    --button: #1c2333; --button-primary: #23345c; --button-primary-line: #33508f; --disabled: #151a25;
     --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --gutter: 28px;
   }
   * { box-sizing: border-box; }
+  html, body { overflow-x: clip; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
-  header { padding: 20px 28px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-  header h1 { margin: 0; font-size: 20px; letter-spacing: .3px; }
+  header { padding: 20px var(--gutter); border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; }
   header p { margin: 0; color: var(--muted); }
-  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; padding: 20px 28px; }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
-  section h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-  .wide { grid-column: 1 / -1; }
-  .mono { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+  main {
+    display: grid; gap: 16px; padding: 20px var(--gutter);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "run" "ledger" "verifier" "budget" "proof";
+  }
+  #runCard { grid-area: run; } #ledgerCard { grid-area: ledger; } #verifierCard { grid-area: verifier; }
+  #budgetCard { grid-area: budget; } #proofCard { grid-area: proof; }
+  @media (min-width: 1100px) {
+    main {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas: "run ledger" "verifier proof" "budget proof";
+    }
+  }
+  @media (max-width: 600px) { :root { --gutter: 16px; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  section h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .wrap { overflow-wrap: anywhere; }
+  .nowrap { white-space: nowrap; }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid currentColor; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+  header .badge { font-size: 12px; white-space: normal; }
   .Locked { color: var(--warn); } .Settled { color: var(--ok); } .Refunded { color: var(--accent); }
   .Withheld, .Quarantined { color: var(--bad); }
-  .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-  button { background: #1c2333; color: var(--text); border: 1px solid var(--line); padding: 8px 12px; border-radius: 7px; cursor: pointer; font-weight: 600; }
-  button:hover { border-color: var(--accent); }
-  button.primary { background: #23345c; border-color: #33508f; }
-  button:disabled { opacity: .5; cursor: wait; }
-  #log { background: #0a0d13; border: 1px solid var(--line); border-radius: 7px; padding: 10px; height: 260px; overflow: auto; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  button { min-height: 44px; background: var(--button); color: var(--text); border: 1px solid var(--line); padding: 8px 14px; border-radius: 7px; cursor: pointer; font: inherit; font-weight: 600; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--button-primary); border-color: var(--button-primary-line); }
+  button.quiet { background: transparent; }
+  button:disabled { background: var(--disabled); color: var(--muted); border-style: dashed; cursor: not-allowed; }
+  #log { background: var(--sunken); border: 1px solid var(--line); border-radius: 7px; padding: 10px; height: 240px; overflow: auto; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
   #log .step { color: var(--accent); }
+  .table-scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 500; }
-  .meter { height: 12px; background: #0a0d13; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; display: flex; }
+  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  td.tx, td.fn { white-space: nowrap; }
+  td.break { display: none; }
+  .meter-row { display: flex; align-items: center; gap: 12px; }
+  .meter { flex: 1; height: 12px; background: var(--sunken); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; display: flex; }
   .meter span { display: block; height: 100%; }
-  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; }
-  .kv div:nth-child(odd) { color: var(--muted); }
+  .kv { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr); gap: 4px 12px; }
+  .kv > div:nth-child(odd) { color: var(--muted); }
   label { display: block; color: var(--muted); margin: 8px 0 3px; font-size: 12px; }
-  input, textarea { width: 100%; background: #0a0d13; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font-family: var(--mono); font-size: 12px; }
-  textarea { height: 96px; resize: vertical; }
-  #verdict { font-size: 18px; font-weight: 700; padding: 6px 14px; border-radius: 8px; display: inline-block; margin-top: 10px; }
-  #verdict.ok { color: var(--ok); border: 1px solid var(--ok); }
-  #verdict.bad { color: var(--bad); border: 1px solid var(--bad); }
+  input, textarea { width: 100%; background: var(--sunken); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font-family: var(--mono); font-size: 12px; }
+  textarea { height: 72px; resize: vertical; }
+  .verdict-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
+  #verdict { font-size: 24px; font-weight: 800; letter-spacing: .5px; padding: 4px 16px; border-radius: 8px; border: 2px solid currentColor; }
+  #verdict.ok { color: var(--ok); }
+  #verdict.bad { color: var(--bad); }
+  #vHint { margin: 0 0 8px; padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--ok); background: var(--sunken); }
+  #vHint.local { border-left-color: var(--warn); }
+  details { margin-top: 8px; color: var(--muted); }
+  summary { cursor: pointer; }
+  code.formula { display: block; margin-top: 6px; padding: 8px; background: var(--sunken); border-radius: 6px; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; color: var(--text); }
   .muted { color: var(--muted); }
+
+  /* Escrow ledger: one compact card per lock on phones. */
+  @media (max-width: 600px) {
+    #ledgerTable thead { display: none; }
+    #ledgerTable tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    #ledgerTable td { padding: 0; border: 0; }
+    #ledgerTable td.scenario { flex: 1 1 auto; }
+    #ledgerTable td.amount { margin-left: auto; }
+    #ledgerTable td.tx { white-space: nowrap; }
+    #ledgerTable td.break { display: block; flex-basis: 100%; height: 0; }
+    #ledgerTable td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
+    #ledgerTable td.empty { flex: 1; }
+    #proofTable thead { display: none; }
+    #proofTable tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    #proofTable td { padding: 0; border: 0; }
+    #proofTable td.scenario { order: 1; flex-basis: 100%; color: var(--muted); }
+  }
+  #ledgerNote { margin: -6px 0 8px; font-size: 12px; }
+  .sub { display: block; font-size: 11px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -55,69 +106,89 @@
   <span id="backend" class="badge"></span>
 </header>
 <main>
-  <section>
-    <h2>Live Stellar Testnet proof</h2>
-    <div class="kv">
-      <div>ReceiptEscrow</div><div id="contract" class="mono muted">no deployment recorded</div>
-      <div>Token</div><div id="token" class="mono"></div>
-      <div>Verified via</div><div id="verifiedVia" class="mono muted"></div>
-    </div>
-    <table style="margin-top:10px">
-      <thead><tr><th>Function</th><th>Scenario</th><th>Transaction</th></tr></thead>
-      <tbody id="proof"></tbody>
-    </table>
-  </section>
-
-  <section>
+  <section id="runCard">
     <h2>Run the buyer agent</h2>
     <div class="buttons">
-      <button class="primary" data-scenario="happy">Run Happy Path</button>
-      <button data-scenario="500">Run Fault: HTTP 500</button>
-      <button data-scenario="corrupt_schema">Run Fault: Corrupt Schema</button>
-      <button data-scenario="timeout">Run Fault: Timeout</button>
+      <button class="primary" data-scenario="happy">Happy path</button>
+      <button data-scenario="500">Fault: HTTP 500</button>
+      <button data-scenario="corrupt_schema">Fault: corrupt schema</button>
+      <button data-scenario="timeout">Fault: timeout</button>
+      <button class="quiet" id="reset" type="button">Reset demo</button>
     </div>
-    <div id="log"><span class="muted">LangGraph events stream here over SSE.</span></div>
+    <div id="log" aria-live="polite"><span class="muted">LangGraph events stream here over SSE.</span></div>
   </section>
 
-  <section>
+  <section id="ledgerCard">
+    <h2>Escrow ledger</h2>
+    <p id="ledgerNote" class="muted" hidden>Simulated contract: these transaction hashes exist only in this local demo, not on Testnet.</p>
+    <div class="table-scroll">
+      <table id="ledgerTable">
+        <thead><tr><th>Status</th><th>Scenario</th><th>Amount</th><th>Lock tx</th><th>Settle tx</th><th>Refund tx</th></tr></thead>
+        <tbody id="escrows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="verifierCard">
+    <h2>Browser receipt verifier (WebCrypto SHA-256)</h2>
+    <p id="vHint">Loading the Stellar Testnet settlement receipt.</p>
+    <div class="verdict-row">
+      <div id="verdict" role="status"></div>
+      <button class="quiet" id="loadTestnet" type="button">Load Testnet receipt</button>
+    </div>
+    <label for="vBody">Response body (raw bytes as served). Edit one byte and the check fails.</label><textarea id="vBody" spellcheck="false"></textarea>
+    <label for="vReceipt">receiptHash (PAYMENT-RESPONSE and on-chain Lock)</label><input id="vReceipt" spellcheck="false">
+    <label for="vLock">lockId</label><input id="vLock" spellcheck="false">
+    <label for="vReq">requestHash</label><input id="vReq" spellcheck="false">
+    <label for="vSchema">schemaHash</label><input id="vSchema" spellcheck="false">
+    <div class="mono muted wrap" id="computed" style="margin-top:6px"></div>
+    <details>
+      <summary>How the receipt is computed</summary>
+      <code class="formula">sha256("orbittoll-v1" || lockId || requestHash || sha256(body) || schemaHash || u32be(200))</code>
+    </details>
+  </section>
+
+  <section id="budgetCard">
     <h2>Agent budget</h2>
-    <div class="meter"><span id="spent" style="background:var(--ok)"></span><span id="reserved" style="background:var(--warn)"></span></div>
-    <div class="kv" style="margin-top:10px">
+    <div class="meter-row">
+      <div class="meter" role="img" id="meter"><span id="spent" style="background:var(--ok)"></span><span id="reserved" style="background:var(--warn)"></span></div>
+      <span id="meterText" class="mono nowrap"></span>
+    </div>
+    <div class="kv" style="margin-top:12px">
       <div>Spent</div><div id="spentText" class="mono"></div>
       <div>Reserved in escrow</div><div id="reservedText" class="mono"></div>
-      <div>Session budget</div><div id="budgetText" class="mono"></div>
       <div>Strikes</div><div id="strikes" class="mono"></div>
       <div>Denylist</div><div id="denylist" class="mono"></div>
       <div>Current ledger</div><div id="ledger" class="mono"></div>
     </div>
   </section>
 
-  <section>
-    <h2>Browser receipt verifier (WebCrypto SHA-256)</h2>
-    <p class="muted" style="margin:0 0 6px">sha256("orbittoll-v1" || lockId || requestHash || sha256(body) || schemaHash || u32be(200)). Prefilled with the live Testnet settlement; edit one byte of the body and watch it flip.</p>
-    <label for="vLock">lockId</label><input id="vLock">
-    <label for="vReq">requestHash</label><input id="vReq">
-    <label for="vSchema">schemaHash</label><input id="vSchema">
-    <label for="vReceipt">receiptHash (PAYMENT-RESPONSE and on-chain Lock)</label><input id="vReceipt">
-    <label for="vBody">Response body (raw bytes as served)</label><textarea id="vBody"></textarea>
-    <div id="verdict"></div>
-    <div class="mono muted" id="computed" style="margin-top:6px"></div>
-  </section>
-
-  <section class="wide">
-    <h2>Escrow ledger</h2>
-    <table>
-      <thead><tr><th>Lock id</th><th>Scenario</th><th>Status</th><th>Expiry ledger</th><th>Lock tx</th><th>Settle tx</th><th>Refund tx</th><th>Reason</th></tr></thead>
-      <tbody id="escrows"><tr><td colspan="8" class="muted">Run a scenario to open an escrow.</td></tr></tbody>
-    </table>
+  <section id="proofCard">
+    <h2>Live Stellar Testnet proof</h2>
+    <div class="kv">
+      <div>ReceiptEscrow</div><div id="contract" class="mono muted wrap">no deployment recorded</div>
+      <div>Token</div><div id="token" class="mono wrap"></div>
+      <div>Verified via</div><div id="verifiedVia" class="mono muted wrap"></div>
+    </div>
+    <div class="table-scroll">
+      <table id="proofTable" style="margin-top:10px">
+        <thead><tr><th>Function</th><th>Scenario</th><th>Transaction</th></tr></thead>
+        <tbody id="proof"></tbody>
+      </table>
+    </div>
   </section>
 </main>
 
 <script>
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 const $ = (id) => document.getElementById(id);
-const short = (s) => (s ? s.slice(0, 8) + "..." + s.slice(-6) : "");
-const xlm = (stroops) => (Number(stroops) / 1e7).toFixed(2) + " XLM";
+const short = (s) => (s ? s.slice(0, 8) + "…" + s.slice(-4) : "");
+const xlm = (stroops) => (Number(stroops) / 1e7).toFixed(2);
+const TESTNET_HINT = (ledger) => `Prefilled with a real Stellar Testnet settlement receipt (ledger ${ledger}).`;
+const LOCAL_HINT = "Receipt from your last local run (simulated contract, not on Testnet).";
+const LIVE_HINT = "Receipt from your last run, settled on Stellar Testnet.";
+const LOG_PLACEHOLDER = "LangGraph events stream here over SSE.";
+let simulated = true;
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -126,64 +197,100 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-function txCell(hash, simulated) {
+function txLink(hash, sim) {
   if (!hash) return el("span", { className: "muted", textContent: "-" });
-  if (simulated) return el("span", { className: "mono muted", title: hash, textContent: short(hash) + " (sim)" });
-  return el("a", { href: `${EXPLORER}/tx/${hash}`, target: "_blank", rel: "noopener", className: "mono", textContent: short(hash) });
+  if (sim) return el("span", { className: "mono muted", title: `${hash} (simulated, not on Testnet)`, textContent: short(hash) });
+  return el("a", { href: `${EXPLORER}/tx/${hash}`, target: "_blank", rel: "noopener", className: "mono", title: hash, textContent: short(hash) });
 }
 
-async function getJson(url) {
-  return (await fetch(url)).json();
+async function getJson(url, init) {
+  return (await fetch(url, init)).json();
 }
 
 async function loadHealth() {
   const h = await getJson("/api/health");
-  $("backend").textContent = h.simulated ? "agent backend: in-memory twin" : "agent backend: live Testnet";
+  simulated = h.simulated;
+  $("backend").textContent = h.simulated
+    ? "Demo mode: simulated contract, no real XLM. Testnet proof table below is real."
+    : "Live mode: the buttons send real Stellar Testnet transactions.";
   $("backend").className = "badge " + (h.simulated ? "Locked" : "Settled");
   $("token").textContent = h.token;
   $("ledger").textContent = h.latestLedger;
   renderBudget(h.budget);
 }
 
+function strikeText(b) {
+  const entries = Object.entries(b.strikes).filter(([, n]) => n > 0);
+  if (!entries.length) return "none";
+  return entries.map(([payee, n]) => `${n} strike${n === 1 ? "" : "s"} on ${short(payee)}`).join(", ")
+    + ` (${b.strikeLimit} trips the breaker)`;
+}
+
 function renderBudget(b) {
   const pct = (v) => Math.min(100, (100 * v) / b.budget) + "%";
   $("spent").style.width = pct(b.spent);
   $("reserved").style.width = pct(b.reserved);
-  $("spentText").textContent = xlm(b.spent);
-  $("reservedText").textContent = `${xlm(b.reserved)} (${b.openLocks} open)`;
-  $("budgetText").textContent = xlm(b.budget);
-  $("strikes").textContent = JSON.stringify(b.strikes);
+  $("meterText").textContent = `${xlm(b.spent)} / ${xlm(b.budget)} XLM`;
+  $("meter").setAttribute("aria-label", `${xlm(b.spent)} of ${xlm(b.budget)} XLM spent`);
+  $("spentText").textContent = xlm(b.spent) + " XLM";
+  $("reservedText").textContent = `${xlm(b.reserved)} XLM (${b.openLocks} open)`;
+  $("strikes").textContent = strikeText(b);
   $("denylist").textContent = b.denylist.length ? b.denylist.map(short).join(", ") : "none";
 }
 
+let proof = null;
+
 async function loadProof() {
-  const p = await getJson("/api/proof");
-  if (!p.contractId) return;
-  $("contract").replaceChildren(el("a", { href: p.contractUrl, target: "_blank", rel: "noopener", textContent: p.contractId }));
-  $("verifiedVia").textContent = `${p.verifiedVia} at ${p.verifiedAt}`;
-  $("proof").replaceChildren(...p.transactions.map((t) => el("tr", {},
-    el("td", { className: "mono", textContent: t.function }),
-    el("td", { textContent: t.scenario }),
-    el("td", {}, txCell(t.hash, false)))));
-  if (p.happyPathReceipt) fillVerifier(p.happyPathReceipt);
+  proof = await getJson("/api/proof");
+  if (!proof.contractId) return;
+  $("contract").replaceChildren(el("a", { href: proof.contractUrl, target: "_blank", rel: "noopener", textContent: proof.contractId }));
+  $("verifiedVia").textContent = `${proof.verifiedVia} at ${proof.verifiedAt}`;
+  $("proof").replaceChildren(...proof.transactions.map((t) => el("tr", {},
+    el("td", { className: "mono fn", textContent: t.function }),
+    el("td", { className: "scenario", textContent: t.scenario }),
+    el("td", { className: "tx" }, txLink(t.hash, false)))));
+}
+
+async function loadTestnetReceipt() {
+  await loadProof();
+  const r = proof && proof.happyPathReceipt;
+  if (!r) {
+    $("vHint").textContent = "No Testnet receipt recorded in bench/tx_manifest.json.";
+    return;
+  }
+  const settle = proof.transactions.find((t) => t.function === "settle_with_receipt" && t.lockId === r.lockId);
+  fillVerifier(r, TESTNET_HINT(settle ? settle.ledger : "unknown"), false);
+}
+
+function txCell(label, hash, sim) {
+  const cell = el("td", { className: "tx" }, txLink(hash, sim));
+  cell.dataset.label = label;
+  return cell;
+}
+
+function ledgerRow(r, currentLedger) {
+  const wait = r.status === "Withheld" ? `, refund after ledger ${r.expiryLedger} (${Math.max(0, r.expiryLedger + 1 - currentLedger)} to go)` : "";
+  const scenario = el("td", { className: "scenario", textContent: r.scenario });
+  if (r.reason) scenario.append(el("span", { className: "sub", textContent: r.reason + wait }));
+  return el("tr", { title: "lock id " + r.lockId },
+    el("td", {}, el("span", { className: "badge " + r.status, textContent: r.status })),
+    scenario,
+    el("td", { className: "amount mono nowrap", textContent: r.amount == null ? "" : xlm(r.amount) + " XLM" }),
+    el("td", { className: "break" }),
+    txCell("lock", r.lockTx, r.simulated),
+    txCell("settle", r.settleTx, r.simulated),
+    txCell("refund", r.refundTx, r.simulated));
 }
 
 async function loadEscrows() {
   const data = await getJson("/api/escrows");
   $("ledger").textContent = data.currentLedger;
-  if (!data.rows.length) return;
-  $("escrows").replaceChildren(...data.rows.map((r) => {
-    const wait = r.status === "Withheld" ? ` (refund in ${Math.max(0, r.expiryLedger + 1 - data.currentLedger)} ledgers)` : "";
-    return el("tr", {},
-      el("td", { className: "mono", textContent: short(r.lockId) }),
-      el("td", { textContent: r.scenario }),
-      el("td", {}, el("span", { className: "badge " + r.status, textContent: r.status })),
-      el("td", { className: "mono", textContent: r.expiryLedger + wait }),
-      el("td", {}, txCell(r.lockTx, r.simulated)),
-      el("td", {}, txCell(r.settleTx, r.simulated)),
-      el("td", {}, txCell(r.refundTx, r.simulated)),
-      el("td", { className: "muted", textContent: r.reason || "" }));
-  }));
+  $("ledgerNote").hidden = !data.rows.some((r) => r.simulated);
+  if (!data.rows.length) {
+    $("escrows").replaceChildren(el("tr", {}, el("td", { colSpan: 6, className: "muted empty", textContent: "Run a scenario to open an escrow." })));
+    return;
+  }
+  $("escrows").replaceChildren(...data.rows.map((r) => ledgerRow(r, data.currentLedger)));
 }
 
 function logLine(event) {
@@ -194,10 +301,12 @@ function logLine(event) {
   $("log").scrollTop = $("log").scrollHeight;
 }
 
+function setBusy(busy) {
+  document.querySelectorAll("button").forEach((b) => (b.disabled = busy));
+}
+
 function runScenario(scenario) {
-  const buttons = document.querySelectorAll("button[data-scenario]");
-  const done = () => buttons.forEach((b) => (b.disabled = false));
-  buttons.forEach((b) => (b.disabled = true));
+  setBusy(true);
   $("log").replaceChildren();
   const source = new EventSource(`/api/demo/run?scenario=${scenario}`);
   source.onmessage = (msg) => {
@@ -207,19 +316,33 @@ function runScenario(scenario) {
     loadEscrows();
     if (event.step !== "done") return;
     source.close();
-    done();
+    setBusy(false);
     const pr = event.paymentResponse || {};
-    if (pr.settled) fillVerifier({ ...pr, responseBody: event.body });
+    if (pr.settled) fillVerifier({ ...pr, responseBody: event.body }, simulated ? LOCAL_HINT : LIVE_HINT, simulated);
   };
-  source.onerror = () => { source.close(); done(); };
+  source.onerror = () => { source.close(); setBusy(false); };
 }
 
-function fillVerifier(r) {
+async function resetDemo() {
+  setBusy(true);
+  try {
+    const state = await getJson("/api/reset", { method: "POST" });
+    renderBudget(state.budget);
+    $("log").replaceChildren(el("span", { className: "muted", textContent: "Demo reset. " + LOG_PLACEHOLDER }));
+    await Promise.all([loadEscrows(), loadTestnetReceipt()]);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function fillVerifier(r, hint, local) {
   $("vLock").value = r.lockId;
   $("vReq").value = r.requestHash;
   $("vSchema").value = r.schemaHash;
   $("vReceipt").value = r.receiptHash;
   $("vBody").value = r.responseBody;
+  $("vHint").textContent = hint;
+  $("vHint").className = local ? "local" : "";
   verify();
 }
 
@@ -253,9 +376,11 @@ async function verify() {
 }
 
 document.querySelectorAll("button[data-scenario]").forEach((b) => b.addEventListener("click", () => runScenario(b.dataset.scenario)));
+$("reset").addEventListener("click", resetDemo);
+$("loadTestnet").addEventListener("click", loadTestnetReceipt);
 ["vLock", "vReq", "vSchema", "vReceipt", "vBody"].forEach((id) => $(id).addEventListener("input", verify));
 loadHealth();
-loadProof();
+loadTestnetReceipt();
 loadEscrows();
 setInterval(loadEscrows, 5000);
 </script>

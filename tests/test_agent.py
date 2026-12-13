@@ -7,6 +7,7 @@ from dataclasses import replace
 import httpx
 import pytest
 
+from orbittoll import protocol
 from orbittoll.agent import GuardPolicy, OrbitTollAgent
 from orbittoll.soroban import LockStatus
 
@@ -160,3 +161,57 @@ async def test_secret_key_never_enters_state_or_events(
 def test_policy_defaults_match_spec() -> None:
     policy = GuardPolicy(allowed_payees=frozenset(), allowed_contracts=frozenset())
     assert (policy.max_expiry_ledgers, policy.max_open_locks, policy.strike_limit) == (60, 3, 3)
+
+
+class DroppingTransport(httpx.AsyncBaseTransport):
+    """Fails every paid retry with a transport error, optionally after the seller answered."""
+
+    def __init__(
+        self, inner: httpx.AsyncBaseTransport, error: type[httpx.HTTPError], after: bool
+    ) -> None:
+        self.inner = inner
+        self.error = error
+        self.after = after
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if protocol.PAYMENT_SIGNATURE not in request.headers:
+            return await self.inner.handle_async_request(request)
+        if self.after:
+            await (await self.inner.handle_async_request(request)).aread()
+        raise self.error("dropped by test transport", request=request)
+
+
+@pytest.mark.parametrize("error", [httpx.ReadTimeout, httpx.ConnectError])
+async def test_transport_error_on_paid_retry_refunds_the_lock(
+    make_harness: Callable[..., Harness], error: type[httpx.HTTPError]
+) -> None:
+    h = make_harness(transport_wrapper=lambda inner: DroppingTransport(inner, error, False))
+    agent = agent_of(h)
+    state = await agent.run(HAPPY)
+    reason = f"transport_error:{error.__name__}"
+    assert state["outcome"] == "refunded"
+    assert state["payment_response"] == {"settled": False, "reason": reason}
+    assert reason in [e["message"] for e in state["events"]]
+    lock = h.backend.get_lock(bytes.fromhex(state["lock_id"]))
+    assert lock is not None and lock.status is LockStatus.REFUNDED
+    assert h.backend.balance(TOKEN, h.payer.address) == FUNDS
+    assert h.backend.escrow_balance(TOKEN) == 0
+    assert agent.guard.open_locks == {}
+    assert agent.guard.spent == 0
+    assert agent.guard.strikes[h.payee.address] == 1
+    assert h.payee.address not in agent.guard.denylist
+
+
+async def test_response_lost_after_settle_counts_the_payout(
+    make_harness: Callable[..., Harness],
+) -> None:
+    h = make_harness(
+        transport_wrapper=lambda inner: DroppingTransport(inner, httpx.ReadTimeout, True)
+    )
+    agent = agent_of(h)
+    state = await agent.run(HAPPY)
+    assert state["outcome"] == "reclaim_failed"
+    lock = h.backend.get_lock(bytes.fromhex(state["lock_id"]))
+    assert lock is not None and lock.status is LockStatus.SETTLED
+    assert agent.guard.open_locks == {}
+    assert agent.guard.spent == PRICE

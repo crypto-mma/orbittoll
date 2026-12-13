@@ -4,9 +4,12 @@ import asyncio
 from collections.abc import Callable
 
 import pytest
+from fastapi import Request, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 
 from orbittoll import protocol
-from orbittoll.middleware import ReplayGuard, verify_lock
+from orbittoll.app import Quote
+from orbittoll.middleware import ReplayGuard, orbittoll_paywall, verify_lock
 from orbittoll.soroban import LockRecord, LockStatus, Signer
 
 from .conftest import FUNDS, PRICE, TOKEN, Harness
@@ -247,3 +250,74 @@ def test_signer_never_reveals_its_secret() -> None:
     assert signer.address in repr(signer)
     assert "S" + signer.address[1:] not in repr(signer)
     assert not hasattr(signer, "secret")
+
+
+GOOD_QUOTE = {
+    "pair": "XLM-USDC",
+    "bid": "0.41200",
+    "ask": "0.41260",
+    "venue": "orbittoll-demo-feed",
+    "sequence": 7,
+}
+
+
+def add_response_route(h: Harness, path: str, response: Response) -> None:
+    """Mounts a paid route whose handler returns a prebuilt `Response`."""
+
+    async def handler(request: Request) -> Response:
+        return response
+
+    h.app.get(path)(orbittoll_paywall(PRICE, response_schema=Quote)(handler))
+
+
+async def test_json_response_handler_settles_with_valid_receipt(
+    make_harness: Callable[..., Harness],
+) -> None:
+    h = make_harness()
+    path = "/v1/json-quote"
+    add_response_route(h, path, JSONResponse(GOOD_QUOTE, status_code=200))
+    offer = await h.quote(path)
+    payment = h.lock(offer, path)
+    response = await paid_get(h, payment, path=path)
+    assert response.status_code == 200
+    assert response.json() == GOOD_QUOTE
+    info = protocol.decode_header(response.headers[protocol.PAYMENT_RESPONSE])
+    response_hash = protocol.sha256(response.content)
+    assert info["settled"] is True and info["responseHash"] == response_hash.hex()
+    expected = protocol.receipt_hash(
+        payment.lock_id, payment.request_hash, response_hash, offer.schema_hash
+    )
+    assert info["receiptHash"] == expected.hex()
+    lock = h.backend.get_lock(payment.lock_id)
+    assert lock is not None and lock.status is LockStatus.SETTLED
+    assert lock.receipt_hash == expected
+    assert h.backend.balance(TOKEN, h.payee.address) == PRICE
+
+
+@pytest.mark.parametrize(
+    ("response", "status", "reason"),
+    [
+        (JSONResponse({**GOOD_QUOTE, "ask": None}), 422, "schema_invalid"),
+        (Response(b'{"pair":', media_type="application/json"), 502, "unhashable_response"),
+        (PlainTextResponse("0.41260"), 502, "unhashable_response"),
+        (
+            StreamingResponse(iter([b"{}"]), media_type="application/json"),
+            502,
+            "unhashable_response",
+        ),
+        (JSONResponse(GOOD_QUOTE, status_code=201), 502, "upstream_status"),
+        (JSONResponse({"error": "boom"}, status_code=503), 502, "upstream_5xx"),
+    ],
+)
+async def test_unsettleable_responses_are_withheld(
+    make_harness: Callable[..., Harness], response: Response, status: int, reason: str
+) -> None:
+    h = make_harness()
+    path = "/v1/raw"
+    add_response_route(h, path, response)
+    payment = h.lock(await h.quote(path), path)
+    result = await paid_get(h, payment, path=path)
+    assert (result.status_code, result.json()["error"]) == (status, reason)
+    lock = h.backend.get_lock(payment.lock_id)
+    assert lock is not None and lock.status is LockStatus.LOCKED
+    assert h.backend.balance(TOKEN, h.payee.address) == 0
