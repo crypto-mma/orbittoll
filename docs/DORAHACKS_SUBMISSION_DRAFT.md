@@ -1,6 +1,6 @@
 # DoraHacks submission: OrbitToll
 
-Ready to paste into the Stellar Hacks: Full Orbit BUIDL form. One field is still open: the demo video URL (`[YOUTUBE_UNLISTED_DEMO_URL_PENDING]` under [Links](#links)).
+Ready to paste into the Stellar Hacks: Full Orbit BUIDL form.
 
 ---
 
@@ -16,7 +16,7 @@ Refundable x402 payments for AI agents: a Soroban escrow pays an API only for a 
 
 - Public repository: https://github.com/crypto-mma/orbittoll (MIT)
 - Stellar Testnet contract: https://stellar.expert/explorer/testnet/contract/CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37
-- Demo video (89.5 s, 1080p walkthrough, captioned, no voice or face): `[YOUTUBE_UNLISTED_DEMO_URL_PENDING]`
+- Demo video (89.5 s, 1080p walkthrough, captioned, no voice or face): https://youtu.be/yHA21bkrVIQ
 - Local interactive verification UI: `make demo`, then open http://127.0.0.1:8402 (simulated contract backend plus a real Testnet receipt verifier; see [Demo UI](#demo-ui))
 
 Contract ID: `CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37`. Network: Stellar Testnet (`Test SDF Network ; September 2015`). Token: native XLM through its Stellar Asset Contract `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. WASM sha256: `437ddfd4e871e0de39dc1b462cc486154933dbea3fd4f1bd6790659f2d8d4d7d`.

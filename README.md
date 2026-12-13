@@ -11,7 +11,7 @@ MIT licensed. Rust `soroban-sdk` contract plus a Python FastAPI / LangGraph pack
 | Unrecovered spend on failed calls: **100.0% with x402 `exact` vs 0.0% with OrbitToll** (n=30) | [Benchmark](#benchmark-make-bench) and [`bench/results.json`](bench/results.json) |
 | 4/4 adversarial attacks rejected, in tests and against the live contract | [Security model](#security-model) |
 | 3-command repro, no keys needed for the demo | [Quickstart](#quickstart) |
-| 90-second captioned walkthrough | Demo video: `[YOUTUBE_UNLISTED_DEMO_URL_PENDING]` (link added at submission) |
+| 90-second captioned walkthrough | [Demo video](https://youtu.be/yHA21bkrVIQ) |
 
 Judging map: **Functionality** (live contract, verified transactions, working paywall, agent and UI), **Innovation** (verifier-free `escrow` scheme inside x402 `accepts[]`, on-chain receipt check, partial capture, permissionless refund), **Market fit** (2-line FastAPI decorator and a LangGraph buyer for the open x402 issues below, benchmarked against `exact`), **Code quality** (focused contract, 96 tests, strict lint and types, CI).
 
