@@ -1,6 +1,6 @@
 # OrbitToll
 
-**Refundable x402 payments for AI agents on Stellar.** An agent's payment is locked in a Soroban escrow, released to the API only against an on-chain-verified SHA-256 receipt of a schema-valid HTTP 200, and returned in full by anyone once the lock expires if the API fails, times out or returns broken data.
+**Refundable x402 payments for AI agents on Stellar.** An agent's payment is locked in a Soroban escrow. The API gets paid only after its paywall has checked that the answer is a schema-valid HTTP 200 and the contract has verified the SHA-256 receipt for that answer on-chain. If the API fails, times out or returns broken data, anyone can return the full lock to the agent once it expires.
 
 MIT licensed. Rust `soroban-sdk` contract plus a Python FastAPI / LangGraph package.
 
@@ -11,8 +11,9 @@ MIT licensed. Rust `soroban-sdk` contract plus a Python FastAPI / LangGraph pack
 | Unrecovered spend on failed calls: **100.0% with x402 `exact` vs 0.0% with OrbitToll** (n=30) | [Benchmark](#benchmark-make-bench) and [`bench/results.json`](bench/results.json) |
 | 4/4 adversarial attacks rejected, in tests and against the live contract | [Security model](#security-model) |
 | 3-command repro, no keys needed for the demo | [Quickstart](#quickstart) |
+| 90-second captioned walkthrough | Demo video: `[YOUTUBE_UNLISTED_DEMO_URL_PENDING]` (link added at submission) |
 
-Judging map: **Functionality** (live contract, verified transactions, working paywall, agent and UI), **Innovation** (verifier-free `escrow` scheme inside x402 `accepts[]`, on-chain receipt check, partial capture, permissionless refund), **Market fit** (2-line FastAPI decorator and a LangGraph buyer for the open x402 issues below, benchmarked against `exact`), **Code quality** (focused contract, 84 tests, strict lint and types, CI).
+Judging map: **Functionality** (live contract, verified transactions, working paywall, agent and UI), **Innovation** (verifier-free `escrow` scheme inside x402 `accepts[]`, on-chain receipt check, partial capture, permissionless refund), **Market fit** (2-line FastAPI decorator and a LangGraph buyer for the open x402 issues below, benchmarked against `exact`), **Code quality** (focused contract, 96 tests, strict lint and types, CI).
 
 ## The problem
 
@@ -108,7 +109,7 @@ make test bench        # 2. cargo test + pytest + the 30-call benchmark
 make demo              # 3. open http://127.0.0.1:8402
 ```
 
-The UI streams the LangGraph run over SSE (Happy Path, Fault: HTTP 500, Fault: Corrupt Schema, Fault: Timeout), shows the escrow ledger with status badges and explorer links, the agent budget meter, and a WebCrypto receipt verifier prefilled with the real Testnet settlement: change one byte of the body and `VERIFIED` flips to `TAMPERED`.
+The UI streams the LangGraph run over SSE (Happy path, Fault: HTTP 500, Fault: corrupt schema, Fault: timeout) next to the escrow ledger it produces, with the agent budget meter and a WebCrypto receipt verifier. In this mode the agent runs against the in-memory twin of the contract, so its transactions are simulated and the page says so. The verifier opens on the real Testnet settlement receipt (ledger 6179690): change one byte of the body and `VERIFIED` flips to `TAMPERED`. After a local run it shows that run's receipt and labels it as simulated; `Load Testnet receipt` brings the real one back. The fault log spells out the paywall's status mapping (`upstream returned 500 -> paywall answered 502 (upstream_5xx), payment not settled`), and `Reset demo` (`POST /api/reset`) clears the ledger, budget, strikes and denylist without restarting the server.
 
 Run everything against Stellar Testnet yourself (about 3 minutes; Friendbot funds the keys):
 
@@ -127,7 +128,7 @@ Configuration lives in `.env`; [`.env.example`](.env.example) lists every variab
 | Piece | File |
 |---|---|
 | Escrow state machine, `require_auth`, ledger-sequence expiry, CEI ordering, Persistent storage with TTL bumps, typed `#[contracterror]`, `#[contractevent]` events | [`contracts/receipt_escrow/src/lib.rs`](contracts/receipt_escrow/src/lib.rs): `pay_and_lock` [L153](contracts/receipt_escrow/src/lib.rs#L153), `settle_with_receipt` [L212](contracts/receipt_escrow/src/lib.rs#L212), `refund_expired` [L278](contracts/receipt_escrow/src/lib.rs#L278), `get_lock` [L309](contracts/receipt_escrow/src/lib.rs#L309) |
-| On-chain receipt check with `env.crypto().sha256` over the 144-byte preimage | `receipt_preimage` [L118](contracts/receipt_escrow/src/lib.rs#L118), check and CEI write [L250](contracts/receipt_escrow/src/lib.rs#L250) |
+| On-chain receipt check with `env.crypto().sha256` over the 144-byte preimage | `receipt_preimage` [L118](contracts/receipt_escrow/src/lib.rs#L118), status 200 check [L234](contracts/receipt_escrow/src/lib.rs#L234), sha256 check [L245](contracts/receipt_escrow/src/lib.rs#L245), CEI write [L250](contracts/receipt_escrow/src/lib.rs#L250) |
 | SEP-41 transfers through the native XLM Stellar Asset Contract | `token::Client` in `lib.rs` |
 | 20 contract tests: happy, partial capture, permissionless refund, disjoint ledger boundaries, auth, bad inputs, TTL, balance conservation, events, cross-language vector | [`contracts/receipt_escrow/src/test.rs`](contracts/receipt_escrow/src/test.rs) |
 | Soroban RPC client: simulate, prepare, sign, send, poll; contract errors mapped to typed Python errors | [`python/orbittoll/soroban.py`](python/orbittoll/soroban.py#L345) `StellarTestnetBackend` |
@@ -160,10 +161,24 @@ Buyers use `OrbitTollAgent` ([`agent.py`](python/orbittoll/agent.py)), a LangGra
 - **Disjoint windows**: settle is valid while `seq <= expiry_ledger`, refund only when `seq > expiry_ledger`, so the two can never race.
 - **No stuck funds**: `refund_expired` is permissionless and always pays the original payer.
 - **CEI**: lock status is written before any token transfer in `settle_with_receipt` and `refund_expired`.
+- **Lost responses**: if the paid retry fails in transport (`httpx.ReadTimeout`, `ConnectError` and other `httpx.HTTPError`s), the agent records `transport_error:<name>`, takes a strike and reclaims the lock after expiry, so no lock or reserved budget leaks.
+
+### What is checked on-chain and what is checked off-chain
+
+The contract never sees the response JSON. It checks hashes and lock state; JSON schema checks run in Python.
+
+| Where | What it checks |
+|---|---|
+| On-chain, `settle_with_receipt` in [`lib.rs`](contracts/receipt_escrow/src/lib.rs#L212) | Payee signature (`require_auth`), lock status is `Locked`, `seq <= expiry_ledger`, `0 < payout <= amount`, `status_code == 200` ([L234](contracts/receipt_escrow/src/lib.rs#L234)), and `sha256` of the 144-byte preimage `"orbittoll-v1" \|\| lock_id \|\| request_hash \|\| response_hash \|\| schema_hash \|\| u32_be(status_code)` equals the submitted receipt ([L245](contracts/receipt_escrow/src/lib.rs#L245)). `request_hash` and `schema_hash` come from the stored lock, not from the caller. The lock is closed before any transfer ([L250](contracts/receipt_escrow/src/lib.rs#L250)). |
+| Off-chain, seller [`middleware.py`](python/orbittoll/middleware.py#L317) | Runs the handler under a timeout, requires HTTP 200 and validates the body against the route's Pydantic schema before it calls `settle_with_receipt`. A `dict`, a Pydantic model or a rendered `JSONResponse` all work; streaming, file and non-JSON responses are never settled (`unhashable_response`). |
+| Off-chain, buyer [`agent.py`](python/orbittoll/agent.py#L342) | Recomputes the receipt from the raw body it received and compares it with the `PAYMENT-RESPONSE` header and the receipt stored in the on-chain lock. A mismatch quarantines the payee; failed calls add strikes and 3 strikes trip the circuit breaker. |
+| Off-chain, browser verifier ([`index.html`](python/orbittoll/static/index.html#L356)) | Recomputes the same receipt with WebCrypto, so anyone can check a receipt by hand. |
+
+So the receipt proves which body the seller was paid for, under which schema hash, with status 200. Whether that body matched the schema was decided by the seller's middleware, and the buyer can re-check it from the body.
 
 ## Code quality
 
-`make lint` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `ruff check` and strict `mypy`. `make test` runs 20 Rust tests and 64 Python tests (protocol vectors, middleware gates, LangGraph end-to-end, adversarial suite); 2 more live Testnet checks run with `make verify-testnet`. CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). `make verify-hygiene` scans tracked files for leaked local paths, emails and secret keys.
+`make lint` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `ruff check` and strict `mypy`. `make test` runs 20 Rust tests and 76 Python tests (protocol vectors, middleware gates including `JSONResponse` handlers, LangGraph end-to-end including transport errors, the demo's reset endpoint, adversarial suite); 2 more live Testnet checks run with `make verify-testnet`. CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). `make verify-hygiene` scans tracked files for leaked local paths, emails and secret keys.
 
 ## Honest limitations
 
@@ -171,7 +186,7 @@ Buyers use `OrbitTollAgent` ([`agent.py`](python/orbittoll/agent.py)), a LangGra
 - The demo runs buyer and seller in one process with two keys; production would split them.
 - The `exact` entry in `accepts[]` is advertised for interop; this server settles only `escrow` (any x402 facilitator can serve `exact`).
 - A refund waits for the lock window: about 9 ledgers (45 to 55 s) with the default `expiry_ledgers=8`.
-- The receipt proves the seller committed to a specific schema-valid body; it does not prove the data is true.
+- The contract verifies the receipt hash and status 200, not the JSON itself: schema validation runs off-chain in the seller middleware (see [the table above](#what-is-checked-on-chain-and-what-is-checked-off-chain)). The receipt proves which body was paid for; it does not prove the data is true.
 - The bench uses the in-memory twin; the live Testnet run covers each path once, not the full 30-call matrix.
 
 ## Fresh work
