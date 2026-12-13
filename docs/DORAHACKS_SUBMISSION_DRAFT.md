@@ -14,6 +14,7 @@ Refundable x402 payments for AI agents: a Soroban escrow pays an API only for a 
 
 ## Links
 
+- Live interactive demo (static, instant load, no keys): https://crypto-mma.github.io/orbittoll/
 - Public repository: https://github.com/crypto-mma/orbittoll (MIT)
 - Stellar Testnet contract: https://stellar.expert/explorer/testnet/contract/CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37
 - Demo video (89.5 s, 1080p walkthrough, captioned, no voice or face): https://youtu.be/yHA21bkrVIQ
@@ -116,7 +117,7 @@ Adversarial suite: 4/4 rejected (replayed lock, settle after expiry, refund befo
 
 ## Demo UI
 
-`make demo` serves the page at http://127.0.0.1:8402 with no keys. In that mode the buyer agent and the paywall run against an in-memory twin of the contract, so the four buttons (Happy path, Fault: HTTP 500, Fault: corrupt schema, Fault: timeout) send simulated transactions, and the page labels them that way. The receipt verifier opens on the real Testnet settlement from ledger 6179690. The Stellar Expert links in the proof table are the real Testnet transactions listed above. After a local run, the verifier shows that run's receipt and labels it simulated; `Load Testnet receipt` brings the real one back, and changing one byte of the body turns `VERIFIED` into `TAMPERED`. `Reset demo` clears the ledger, budget, strikes and denylist without restarting the server. `ORBITTOLL_BACKEND=testnet make demo` makes the same buttons send real Testnet transactions.
+Open the hosted interactive demo immediately at https://crypto-mma.github.io/orbittoll/ (zero backend, zero cold start) to replay verified settlement vs tampered/fault 100% refund flows and verify real Stellar Testnet receipts live with WebCrypto SHA-256. Locally, `make demo` serves the exact same page at http://127.0.0.1:8402 with no keys, connecting automatically to the FastAPI SSE backend and in-memory twin of the contract. The receipt verifier opens on the real Testnet settlement from ledger 6179690; mutating 1 byte (`0.41260` -> `0.41261`) flips `VERIFIED` to `TAMPERED` immediately, and `Restore Testnet receipt` restores it. `Reset` clears the ledger, budget, strikes and denylist without restarting the server. `ORBITTOLL_BACKEND=testnet make demo` makes the same buttons send real Testnet transactions.
 
 ## Reproduce it
 
@@ -125,7 +126,7 @@ Offline, no keys (Rust 1.85+, Python 3.11+, `uv`):
 ```
 git clone https://github.com/crypto-mma/orbittoll && cd orbittoll
 uv sync
-make test bench        # 20 Rust tests, 76 Python tests, the 30-call benchmark
+make test bench        # 20 Rust tests, 77 Python tests, the 30-call benchmark
 make lint              # cargo fmt, clippy -D warnings, ruff, mypy --strict
 make demo              # http://127.0.0.1:8402
 ```
@@ -152,7 +153,7 @@ ORBITTOLL_BACKEND=testnet make demo
 ## Technical quality
 
 - Contract: about 310 lines of Rust and 20 tests (happy path, partial capture, permissionless refund, ledger boundaries on both sides of expiry, auth, invalid inputs, TTL, balance conservation, events, cross-language receipt vector). `cargo clippy -D warnings` is clean.
-- Python: 76 tests, plus 2 live Testnet checks behind `make verify-testnet`. They cover the receipt vector shared with Rust, the middleware gates (including concurrent replay, query tampering and `JSONResponse` handlers), LangGraph end-to-end runs (including `ReadTimeout` and `ConnectError` on the paid retry), the demo's reset endpoint and the adversarial suite. `ruff` and strict `mypy` are clean.
+- Python: 77 tests, plus 2 live Testnet checks behind `make verify-testnet`. They cover the receipt vector shared with Rust, the middleware gates (including concurrent replay, query tampering and `JSONResponse` handlers), LangGraph end-to-end runs (including `ReadTimeout` and `ConnectError` on the paid retry), the demo's reset endpoint and the adversarial suite. `ruff` and strict `mypy` are clean.
 - CI runs the contract tests, lint, the Python tests, the benchmark and a repository hygiene check.
 
 ## Limitations

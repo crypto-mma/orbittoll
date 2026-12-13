@@ -62,3 +62,19 @@ async def test_reset_clears_a_tripped_breaker_so_happy_path_settles(
     assert (await run_scenario(h, "happy"))[-1]["outcome"] == "settled_verified"
     rows = (await h.client.get("/api/escrows")).json()["rows"]
     assert [r["status"] for r in rows] == ["Settled"]
+
+
+async def test_index_html_has_populated_hero_and_no_empty_pills(
+    make_harness: Callable[..., Harness],
+) -> None:
+    h = make_harness()
+    response = await h.client.get("/")
+    assert response.status_code == 200
+    html = response.text
+    assert "Agents pay only for answers that check out." in html
+    assert "CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37" in html
+    assert ">Verified Testnet replay<" in html
+    assert ">VERIFIED<" in html
+    assert 'class="badge"></span>' not in html
+    assert 'id="verdict" role="status"></div>' not in html
+    assert "\u2014" not in html

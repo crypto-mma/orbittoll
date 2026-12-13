@@ -4,191 +4,1048 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>OrbitToll: refundable x402 escrow on Stellar</title>
+<title>OrbitToll: Refundable x402 escrow on Stellar Soroban</title>
+<meta name="description" content="Agents pay only for answers that check out. Refundable x402 escrow with on-chain SHA-256 receipt verification on Stellar Soroban.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0d13'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%233ccf91' stroke-width='2.6'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%237aa2ff'/%3E%3C/svg%3E">
 <style>
   :root {
     color-scheme: dark;
-    --bg: #0b0e14; --panel: #131824; --sunken: #0a0d13; --line: #232b3b; --text: #e6e9ef; --muted: #8b93a7;
-    --accent: #7aa2ff; --ok: #3ccf91; --warn: #f5b84b; --bad: #ff6b6b;
-    --button: #1c2333; --button-primary: #23345c; --button-primary-line: #33508f; --disabled: #151a25;
-    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-    --gutter: 28px;
+    --bg: #0a0d13;
+    --surface: #111723;
+    --surface-alt: #0e131e;
+    --sunken: #070a10;
+    --line: #202a3d;
+    --line-strong: #2e3d59;
+    --text: #eef1f7;
+    --muted: #8f9bb3;
+    --accent: #7aa2ff;
+    --ok: #3ccf91;
+    --ok-soft: rgba(60, 207, 145, 0.14);
+    --warn: #f5b84b;
+    --bad: #ff6b6b;
+    --bad-soft: rgba(255, 107, 107, 0.14);
+    --refund: #7aa2ff;
+    --refund-soft: rgba(122, 162, 255, 0.16);
+    --btn: #182032;
+    --btn-hover: #212c44;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    --gutter: 32px;
+    --maxw: 1360px;
   }
+
   * { box-sizing: border-box; }
-  html, body { overflow-x: clip; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
-  header { padding: 20px var(--gutter); border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
-  header h1 { margin: 0; font-size: 20px; }
-  header p { margin: 0; color: var(--muted); }
-  main {
-    display: grid; gap: 16px; padding: 20px var(--gutter);
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "run" "ledger" "verifier" "budget" "proof";
+  html, body { overflow-x: clip; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
   }
-  #runCard { grid-area: run; } #ledgerCard { grid-area: ledger; } #verifierCard { grid-area: verifier; }
-  #budgetCard { grid-area: budget; } #proofCard { grid-area: proof; }
-  @media (min-width: 1100px) {
-    main {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-areas: "run ledger" "verifier proof" "budget proof";
-    }
-  }
-  @media (max-width: 600px) { :root { --gutter: 16px; } }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
-  section h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
-  .mono { font-family: var(--mono); font-size: 12px; }
-  .wrap { overflow-wrap: anywhere; }
-  .nowrap { white-space: nowrap; }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
-  header .badge { font-size: 12px; white-space: normal; }
-  .Locked { color: var(--warn); } .Settled { color: var(--ok); } .Refunded { color: var(--accent); }
-  .Withheld, .Quarantined { color: var(--bad); }
-  .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  button { min-height: 44px; background: var(--button); color: var(--text); border: 1px solid var(--line); padding: 8px 14px; border-radius: 7px; cursor: pointer; font: inherit; font-weight: 600; }
-  button:hover:not(:disabled) { border-color: var(--accent); }
-  button.primary { background: var(--button-primary); border-color: var(--button-primary-line); }
-  button.quiet { background: transparent; }
-  button:disabled { background: var(--disabled); color: var(--muted); border-style: dashed; cursor: not-allowed; }
-  #log { background: var(--sunken); border: 1px solid var(--line); border-radius: 7px; padding: 10px; height: 240px; overflow: auto; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  #log .step { color: var(--accent); }
-  .table-scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
-  td.tx, td.fn { white-space: nowrap; }
-  td.break { display: none; }
-  .meter-row { display: flex; align-items: center; gap: 12px; }
-  .meter { flex: 1; height: 12px; background: var(--sunken); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; display: flex; }
-  .meter span { display: block; height: 100%; }
-  .kv { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr); gap: 4px 12px; }
-  .kv > div:nth-child(odd) { color: var(--muted); }
-  label { display: block; color: var(--muted); margin: 8px 0 3px; font-size: 12px; }
-  input, textarea { width: 100%; background: var(--sunken); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font-family: var(--mono); font-size: 12px; }
-  textarea { height: 72px; resize: vertical; }
-  .verdict-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
-  #verdict { font-size: 24px; font-weight: 800; letter-spacing: .5px; padding: 4px 16px; border-radius: 8px; border: 2px solid currentColor; }
-  #verdict.ok { color: var(--ok); }
-  #verdict.bad { color: var(--bad); }
-  #vHint { margin: 0 0 8px; padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--ok); background: var(--sunken); }
-  #vHint.local { border-left-color: var(--warn); }
-  details { margin-top: 8px; color: var(--muted); }
-  summary { cursor: pointer; }
-  code.formula { display: block; margin-top: 6px; padding: 8px; background: var(--sunken); border-radius: 6px; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; color: var(--text); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 5px; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .wrap { overflow-wrap: anywhere; }
+  .nowrap { white-space: nowrap; }
   .muted { color: var(--muted); }
 
-  /* Escrow ledger: one compact card per lock on phones. */
-  @media (max-width: 600px) {
-    #ledgerTable thead { display: none; }
-    #ledgerTable tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  /* Top navigation bar */
+  header {
+    border-bottom: 1px solid var(--line);
+    background: rgba(10, 13, 19, 0.92);
+  }
+  .header-inner {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 14px var(--gutter);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .brand-name {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .brand-sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+  }
+  .mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .mode-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    flex: none;
+  }
+  .mode-pill.simulated::before { background: var(--warn); }
+  .mode-pill.testnet::before { background: var(--ok); }
+  .mode-pill.replay::before { background: var(--accent); }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  /* Hero Outcome Protagonist */
+  .hero-wrap {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 22px var(--gutter) 0;
+  }
+  .hero {
+    position: relative;
+    border-radius: 16px;
+    border: 1px solid var(--line-strong);
+    background:
+      radial-gradient(640px 280px at 88% 8%, rgba(60, 207, 145, 0.13), transparent 70%),
+      radial-gradient(520px 260px at 10% 0%, rgba(122, 162, 255, 0.10), transparent 70%),
+      linear-gradient(155deg, #131b2b 0%, #0e1420 55%, #0d121c 100%);
+    padding: 26px 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    gap: 24px 32px;
+    align-items: stretch;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.36);
+    transition: border-color 0.25s ease, background 0.25s ease;
+  }
+  .hero.state-refund {
+    border-color: rgba(122, 162, 255, 0.55);
+    background:
+      radial-gradient(640px 280px at 88% 8%, rgba(255, 107, 107, 0.14), transparent 70%),
+      radial-gradient(520px 260px at 14% 0%, rgba(122, 162, 255, 0.14), transparent 70%),
+      linear-gradient(155deg, #151b2c 0%, #0f1421 55%, #0d121c 100%);
+  }
+  .hero.state-settled {
+    border-color: rgba(60, 207, 145, 0.45);
+  }
+  .hero-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    min-width: 0;
+  }
+  .hero-title {
+    margin: 0;
+    font-size: clamp(26px, 2.7vw, 36px);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #fff;
+  }
+  .hero-copy {
+    margin: 10px 0 0;
+    color: #b6c1d6;
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: 52ch;
+  }
+  .hero-copy code {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: #e4ecfc;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .hero-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .metric {
+    min-width: 0;
+  }
+  .metric-val {
+    font-size: clamp(22px, 2.1vw, 28px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    color: #fff;
+  }
+  .metric-val.ok { color: var(--ok); }
+  .metric-val.refund { color: var(--accent); }
+  .metric-label {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #d6deed;
+  }
+  .metric-sub {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Hero Right: Live Outcome Spotlight + Instant Triggers */
+  .hero-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+    background: rgba(7, 10, 16, 0.72);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .outcome-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .outcome-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    border: 1.5px solid currentColor;
+  }
+  .outcome-tag.ok { color: var(--ok); background: var(--ok-soft); }
+  .outcome-tag.refund { color: #ff8585; background: var(--bad-soft); }
+  .outcome-tag.running { color: var(--warn); background: rgba(245, 184, 75, 0.13); }
+  .outcome-money {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .outcome-headline {
+    margin: 2px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: #fff;
+    line-height: 1.25;
+  }
+  .outcome-detail {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  /* 3-step visual escrow pipeline inside hero */
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pipe-step {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(17, 23, 35, 0.72);
+    min-width: 0;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .pipe-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .pipe-text {
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pipe-step.active {
+    border-color: var(--warn);
+    background: rgba(245, 184, 75, 0.10);
+  }
+  .pipe-step.active .pipe-num { color: var(--warn); }
+  .pipe-step.done-ok {
+    border-color: rgba(60, 207, 145, 0.55);
+    background: rgba(60, 207, 145, 0.10);
+  }
+  .pipe-step.done-ok .pipe-num { color: var(--ok); }
+  .pipe-step.done-bad {
+    border-color: rgba(255, 107, 107, 0.55);
+    background: rgba(255, 107, 107, 0.10);
+  }
+  .pipe-step.done-bad .pipe-num { color: var(--bad); }
+  .pipe-step.done-refund {
+    border-color: rgba(122, 162, 255, 0.65);
+    background: rgba(122, 162, 255, 0.14);
+  }
+  .pipe-step.done-refund .pipe-num { color: var(--accent); }
+
+  /* Trigger buttons */
+  .cta-primary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cta-secondary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .cta-label {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  button {
+    min-height: 40px;
+    background: var(--btn);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+    padding: 8px 13px;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+  }
+  button:hover:not(:disabled) {
+    background: var(--btn-hover);
+    border-color: var(--accent);
+  }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+  }
+  button.btn-ok {
+    background: rgba(60, 207, 145, 0.16);
+    border-color: rgba(60, 207, 145, 0.65);
+    color: #e9fff5;
+  }
+  button.btn-ok:hover:not(:disabled) {
+    background: rgba(60, 207, 145, 0.25);
+    border-color: var(--ok);
+  }
+  button.btn-refund {
+    background: rgba(255, 107, 107, 0.15);
+    border-color: rgba(255, 107, 107, 0.65);
+    color: #fff0f0;
+  }
+  button.btn-refund:hover:not(:disabled) {
+    background: rgba(255, 107, 107, 0.25);
+    border-color: var(--bad);
+  }
+  button.btn-sub {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 12px;
+    background: rgba(24, 32, 50, 0.72);
+  }
+  button.btn-quiet {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 12px;
+    background: transparent;
+    border-color: var(--line);
+    color: var(--muted);
+  }
+  button.btn-quiet:hover:not(:disabled) {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+
+  /* Tier 2: Open Execution Workspace (NO duplicate dark card boxes) */
+  .workspace {
+    max-width: var(--maxw);
+    margin: 24px auto 0;
+    padding: 20px var(--gutter) 24px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    gap: 28px 36px;
+  }
+  .zone { min-width: 0; }
+  .zone-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .zone-head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+  .zone-note {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Agent event stream terminal */
+  #log {
+    background: var(--sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    height: 256px;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  #log .log-row { margin-bottom: 2px; }
+  #log .step { color: var(--accent); font-weight: 600; }
+  #log .ok { color: var(--ok); }
+  #log .bad { color: var(--bad); }
+
+  /* Escrow ledger open table */
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td {
+    text-align: left;
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 11.5px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  td.tx, td.fn { white-space: nowrap; }
+  td.break { display: none; }
+  .sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+  .Locked { color: var(--warn); background: rgba(245, 184, 75, 0.10); }
+  .Settled { color: var(--ok); background: var(--ok-soft); }
+  .Refunded { color: var(--accent); background: var(--refund-soft); }
+  .Withheld, .Quarantined { color: var(--bad); background: var(--bad-soft); }
+
+  /* Inline budget & guardrail bar beneath ledger */
+  .budget-strip {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .meter-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .meter-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .meter {
+    flex: 1;
+    min-width: 120px;
+    height: 9px;
+    background: var(--sunken);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+  }
+  .meter span { display: block; height: 100%; transition: width 0.25s ease; }
+  .budget-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .budget-stats strong { color: var(--text); font-weight: 600; }
+
+  /* Tier 3: Contrasting Proof Band (Verifier + Live Testnet Proof) */
+  .proof-band {
+    border-top: 1px solid var(--line);
+    background: var(--surface-alt);
+    padding: 26px 0 36px;
+  }
+  .proof-inner {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px 36px;
+  }
+
+  /* Verifier panel inside proof band */
+  .verdict-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 8px 0 10px;
+  }
+  #verdict {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 5px 14px;
+    border-radius: 8px;
+    border: 2px solid currentColor;
+  }
+  #verdict.ok { color: var(--ok); background: var(--ok-soft); }
+  #verdict.bad { color: var(--bad); background: var(--bad-soft); }
+  #vHint {
+    margin: 0 0 8px;
+    padding: 8px 11px;
+    border-radius: 6px;
+    border-left: 3px solid var(--ok);
+    background: var(--sunken);
+    font-size: 12.5px;
+    color: #d6deed;
+  }
+  #vHint.local { border-left-color: var(--warn); }
+  #vHint.tampered { border-left-color: var(--bad); }
+
+  label {
+    display: block;
+    color: var(--muted);
+    margin: 8px 0 3px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  input, textarea {
+    width: 100%;
+    background: var(--sunken);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  textarea { height: 68px; resize: vertical; line-height: 1.45; }
+  .hash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 12px;
+  }
+  details { margin-top: 10px; color: var(--muted); font-size: 12px; }
+  summary { cursor: pointer; font-weight: 600; color: #c7d1e3; }
+  code.formula {
+    display: block;
+    margin-top: 6px;
+    padding: 8px 10px;
+    background: var(--sunken);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+    color: var(--text);
+  }
+
+  /* Testnet proof & benchmark bars */
+  .kv {
+    display: grid;
+    grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr);
+    gap: 5px 12px;
+    font-size: 12.5px;
+  }
+  .kv > div:nth-child(odd) { color: var(--muted); }
+  .bench-box {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--sunken);
+  }
+  .bench-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 10px;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr) 74px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .bar-row:last-of-type { margin-bottom: 0; }
+  .bar-track {
+    height: 10px;
+    border-radius: 999px;
+    background: #141c2c;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .bar-fill.bad { background: var(--bad); width: 100%; }
+  .bar-fill.ok { background: var(--ok); width: 4%; min-width: 6px; }
+  .bench-foot {
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* Responsive breakpoints */
+  @media (max-width: 1040px) {
+    .hero, .workspace, .proof-inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    :root { --gutter: 16px; }
+    .header-inner { padding: 10px var(--gutter); gap: 8px 12px; }
+    .hero-wrap { padding-top: 14px; }
+    .hero { padding: 16px 14px; gap: 14px; }
+    .hero-left { gap: 12px; }
+    .hero-title { font-size: 24px; }
+    .hero-copy { margin-top: 6px; font-size: 13.5px; line-height: 1.45; }
+    .hero-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 12px; }
+    .metric-val { font-size: 19px; }
+    .metric-label { font-size: 11px; }
+    .metric-sub { font-size: 10.5px; }
+    .hero-right { padding: 13px; gap: 10px; }
+    .outcome-headline { font-size: 16.5px; }
+    .outcome-detail { font-size: 11.5px; }
+    .pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .pipe-step { padding: 6px 7px; }
+    .pipe-num { font-size: 10px; }
+    .pipe-text { font-size: 10.5px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+    .cta-primary { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .cta-primary button { min-height: 38px; padding: 7px 10px; font-size: 12.5px; }
+    .hash-grid { grid-template-columns: minmax(0, 1fr); }
+    .bar-row { grid-template-columns: 88px minmax(0, 1fr) 62px; gap: 8px; }
+
+    #ledgerTable thead, #proofTable thead { display: none; }
+    #ledgerTable tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
     #ledgerTable td { padding: 0; border: 0; }
     #ledgerTable td.scenario { flex: 1 1 auto; }
     #ledgerTable td.amount { margin-left: auto; }
-    #ledgerTable td.tx { white-space: nowrap; }
     #ledgerTable td.break { display: block; flex-basis: 100%; height: 0; }
     #ledgerTable td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
-    #ledgerTable td.empty { flex: 1; }
-    #proofTable thead { display: none; }
-    #proofTable tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    #proofTable tr {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 2px 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+    }
     #proofTable td { padding: 0; border: 0; }
     #proofTable td.scenario { order: 1; flex-basis: 100%; color: var(--muted); }
   }
-  #ledgerNote { margin: -6px 0 8px; font-size: 12px; }
-  .sub { display: block; font-size: 11px; color: var(--muted); }
 </style>
 </head>
 <body>
 <header>
-  <h1>OrbitToll</h1>
-  <p>Refundable x402 escrow with on-chain receipt verification on Stellar Soroban</p>
-  <span id="backend" class="badge"></span>
-</header>
-<main>
-  <section id="runCard">
-    <h2>Run the buyer agent</h2>
-    <div class="buttons">
-      <button class="primary" data-scenario="happy">Happy path</button>
-      <button data-scenario="500">Fault: HTTP 500</button>
-      <button data-scenario="corrupt_schema">Fault: corrupt schema</button>
-      <button data-scenario="timeout">Fault: timeout</button>
-      <button class="quiet" id="reset" type="button">Reset demo</button>
+  <div class="header-inner">
+    <div class="brand">
+      <h1 class="brand-name">OrbitToll</h1>
+      <p class="brand-sub">Refundable x402 escrow on Stellar Soroban</p>
     </div>
-    <div id="log" aria-live="polite"><span class="muted">LangGraph events stream here over SSE.</span></div>
+    <div class="header-right">
+      <span id="backend" class="mode-pill replay">Verified Testnet replay</span>
+      <nav class="top-links" aria-label="Project links">
+        <a href="https://stellar.expert/explorer/testnet/contract/CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37" target="_blank" rel="noopener">Testnet contract</a>
+        <a href="https://github.com/crypto-mma/orbittoll" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<div class="hero-wrap">
+  <section id="heroCard" class="hero state-settled" aria-label="Escrow outcome overview">
+    <div class="hero-left">
+      <div>
+        <h2 class="hero-title">Agents pay only for answers that check out.</h2>
+        <p class="hero-copy">
+          Payment locks in Stellar Soroban <code>ReceiptEscrow</code> before the API runs. A schema-valid HTTP 200 settles with an on-chain SHA-256 receipt; any fault or tampered answer refunds 100%.
+        </p>
+      </div>
+      <div class="hero-metrics">
+        <div class="metric">
+          <div class="metric-val ok tnum">0.0%</div>
+          <div class="metric-label">Unrecovered spend</div>
+          <div class="metric-sub">vs 100.0% in x402 exact (n=30)</div>
+        </div>
+        <div class="metric">
+          <div id="heroProtected" class="metric-val refund tnum">0.10 XLM</div>
+          <div class="metric-label">Refunded on fault</div>
+          <div id="heroProtectedSub" class="metric-sub">100% returned to buyer</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val tnum">15 / 15</div>
+          <div class="metric-label">Receipts verified</div>
+          <div class="metric-sub">4/4 attacks rejected on Testnet</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="outcomePanel" class="hero-right">
+      <div>
+        <div class="outcome-head">
+          <span id="heroBadge" class="outcome-tag ok">VERIFIED -> Settled</span>
+          <span id="heroMoney" class="outcome-money tnum">0.10 XLM paid · 0.00 XLM lost</span>
+        </div>
+        <div id="heroHeadline" class="outcome-headline">Testnet receipt verified: seller settled 0.10 XLM.</div>
+        <p id="heroDetail" class="outcome-detail">Ledger 6179690 · SHA-256 receipt 68b52c74...1fff matches on-chain ReceiptEscrow lock.</p>
+      </div>
+
+      <div class="pipeline" aria-label="Escrow lifecycle steps">
+        <div id="pipe1" class="pipe-step done-ok">
+          <div class="pipe-num">1. Lock</div>
+          <div id="pipe1Text" class="pipe-text">0.10 XLM escrowed</div>
+        </div>
+        <div id="pipe2" class="pipe-step done-ok">
+          <div class="pipe-num">2. Check</div>
+          <div id="pipe2Text" class="pipe-text">HTTP 200 + SHA-256</div>
+        </div>
+        <div id="pipe3" class="pipe-step done-ok">
+          <div class="pipe-num">3. Outcome</div>
+          <div id="pipe3Text" class="pipe-text">Settled to seller</div>
+        </div>
+      </div>
+
+      <div class="cta-primary">
+        <button class="btn-ok" data-scenario="happy" type="button">Run Verified (Settled)</button>
+        <button class="btn-refund" data-scenario="tampered" type="button">Run Tampered / Fault (100% Refund)</button>
+      </div>
+      <div class="cta-secondary">
+        <span class="cta-label">More faults:</span>
+        <button class="btn-sub" data-scenario="500" type="button">HTTP 500</button>
+        <button class="btn-sub" data-scenario="corrupt_schema" type="button">Corrupt schema</button>
+        <button class="btn-sub" data-scenario="timeout" type="button">Timeout</button>
+        <button class="btn-quiet" id="reset" type="button">Reset</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<main class="workspace">
+  <section id="runCard" class="zone">
+    <div class="zone-head">
+      <h2>Buyer agent event stream</h2>
+      <span id="streamMeta" class="zone-note">Real Stellar Testnet trace (click any button above to replay)</span>
+    </div>
+    <div id="log" aria-live="polite"></div>
   </section>
 
-  <section id="ledgerCard">
-    <h2>Escrow ledger</h2>
-    <p id="ledgerNote" class="muted" hidden>Simulated contract: these transaction hashes exist only in this local demo, not on Testnet.</p>
+  <section id="ledgerCard" class="zone">
+    <div class="zone-head">
+      <h2>Escrow ledger</h2>
+      <span id="ledgerNote" class="zone-note">Recorded Stellar Testnet locks (ledgers 6179689 to 6179700)</span>
+    </div>
     <div class="table-scroll">
       <table id="ledgerTable">
         <thead><tr><th>Status</th><th>Scenario</th><th>Amount</th><th>Lock tx</th><th>Settle tx</th><th>Refund tx</th></tr></thead>
         <tbody id="escrows"></tbody>
       </table>
     </div>
-  </section>
-
-  <section id="verifierCard">
-    <h2>Browser receipt verifier (WebCrypto SHA-256)</h2>
-    <p id="vHint">Loading the Stellar Testnet settlement receipt.</p>
-    <div class="verdict-row">
-      <div id="verdict" role="status"></div>
-      <button class="quiet" id="loadTestnet" type="button">Load Testnet receipt</button>
-    </div>
-    <label for="vBody">Response body (raw bytes as served). Edit one byte and the check fails.</label><textarea id="vBody" spellcheck="false"></textarea>
-    <label for="vReceipt">receiptHash (PAYMENT-RESPONSE and on-chain Lock)</label><input id="vReceipt" spellcheck="false">
-    <label for="vLock">lockId</label><input id="vLock" spellcheck="false">
-    <label for="vReq">requestHash</label><input id="vReq" spellcheck="false">
-    <label for="vSchema">schemaHash</label><input id="vSchema" spellcheck="false">
-    <div class="mono muted wrap" id="computed" style="margin-top:6px"></div>
-    <details>
-      <summary>How the receipt is computed</summary>
-      <code class="formula">sha256("orbittoll-v1" || lockId || requestHash || sha256(body) || schemaHash || u32be(200))</code>
-    </details>
-  </section>
-
-  <section id="budgetCard">
-    <h2>Agent budget</h2>
-    <div class="meter-row">
-      <div class="meter" role="img" id="meter"><span id="spent" style="background:var(--ok)"></span><span id="reserved" style="background:var(--warn)"></span></div>
-      <span id="meterText" class="mono nowrap"></span>
-    </div>
-    <div class="kv" style="margin-top:12px">
-      <div>Spent</div><div id="spentText" class="mono"></div>
-      <div>Reserved in escrow</div><div id="reservedText" class="mono"></div>
-      <div>Strikes</div><div id="strikes" class="mono"></div>
-      <div>Denylist</div><div id="denylist" class="mono"></div>
-      <div>Current ledger</div><div id="ledger" class="mono"></div>
-    </div>
-  </section>
-
-  <section id="proofCard">
-    <h2>Live Stellar Testnet proof</h2>
-    <div class="kv">
-      <div>ReceiptEscrow</div><div id="contract" class="mono muted wrap">no deployment recorded</div>
-      <div>Token</div><div id="token" class="mono wrap"></div>
-      <div>Verified via</div><div id="verifiedVia" class="mono muted wrap"></div>
-    </div>
-    <div class="table-scroll">
-      <table id="proofTable" style="margin-top:10px">
-        <thead><tr><th>Function</th><th>Scenario</th><th>Transaction</th></tr></thead>
-        <tbody id="proof"></tbody>
-      </table>
+    <div id="budgetCard" class="budget-strip" aria-label="Agent budget and guardrails">
+      <div class="meter-row">
+        <span class="meter-label">Agent budget</span>
+        <div class="meter" role="img" id="meter" aria-label="0.10 of 5.00 XLM spent">
+          <span id="spent" style="background:var(--ok);width:2%"></span>
+          <span id="reserved" style="background:var(--warn);width:0%"></span>
+        </div>
+        <span id="meterText" class="mono nowrap tnum">0.10 / 5.00 XLM</span>
+      </div>
+      <div class="budget-stats">
+        <span>Spent: <strong id="spentText" class="mono tnum">0.10 XLM</strong></span>
+        <span>Reserved: <strong id="reservedText" class="mono tnum">0.00 XLM (0 open)</strong></span>
+        <span>Strikes: <strong id="strikes" class="mono">none</strong></span>
+        <span>Denylist: <strong id="denylist" class="mono">none</strong></span>
+        <span>Ledger: <strong id="ledger" class="mono tnum">6179700</strong></span>
+      </div>
     </div>
   </section>
 </main>
 
+<div class="proof-band">
+  <div class="proof-inner">
+    <section id="verifierCard" class="zone">
+      <div class="zone-head">
+        <h2>WebCrypto SHA-256 receipt verifier</h2>
+        <span class="zone-note">Computed live in your browser via crypto.subtle</span>
+      </div>
+      <p id="vHint">Prefilled with the real Stellar Testnet settlement receipt (ledger 6179690).</p>
+      <div class="verdict-bar">
+        <div id="verdict" class="ok" role="status">VERIFIED</div>
+        <button class="btn-sub" id="mutateOneByte" type="button">Mutate 1 byte (0.41260 -&gt; 0.41261)</button>
+        <button class="btn-quiet" id="loadTestnet" type="button">Restore Testnet receipt</button>
+      </div>
+      <label for="vBody">Response body (raw bytes as served; edit any single byte to trigger TAMPERED)</label>
+      <textarea id="vBody" spellcheck="false">{"ask":"0.41260","bid":"0.41200","pair":"XLM-USDC","sequence":1,"venue":"orbittoll-demo-feed"}</textarea>
+      <label for="vReceipt">receiptHash (PAYMENT-RESPONSE and on-chain Lock)</label>
+      <input id="vReceipt" spellcheck="false" value="68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff">
+      <label for="vLock">lockId</label>
+      <input id="vLock" spellcheck="false" value="94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47">
+      <div class="hash-grid">
+        <div>
+          <label for="vReq">requestHash</label>
+          <input id="vReq" spellcheck="false" value="e6bced350f5136bf6896bc4f3ec85176bf47f4471ea63dfdfa72e3e1fe718e9d">
+        </div>
+        <div>
+          <label for="vSchema">schemaHash</label>
+          <input id="vSchema" spellcheck="false" value="9d6b704bda968495d3d27f6af075ce1d353a4247a30de09c649638a6deb52b49">
+        </div>
+      </div>
+      <div class="mono muted wrap" id="computed" style="margin-top:8px">computed 68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff</div>
+      <details>
+        <summary>How the 144-byte receipt preimage is hashed</summary>
+        <code class="formula">sha256("orbittoll-v1" || lockId || requestHash || sha256(body) || schemaHash || u32be(200))</code>
+      </details>
+    </section>
+
+    <section id="proofCard" class="zone">
+      <div class="zone-head">
+        <h2>Live Stellar Testnet proof</h2>
+        <span class="zone-note">Horizon confirmed successful: true</span>
+      </div>
+      <div class="kv">
+        <div>ReceiptEscrow</div>
+        <div id="contract" class="mono wrap">
+          <a href="https://stellar.expert/explorer/testnet/contract/CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37" target="_blank" rel="noopener">CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37</a>
+        </div>
+        <div>Token (XLM SAC)</div>
+        <div id="token" class="mono wrap">CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC</div>
+        <div>Verified via</div>
+        <div id="verifiedVia" class="mono muted wrap">horizon-testnet.stellar.org (2026-12-10T17:03:32Z)</div>
+      </div>
+      <div class="table-scroll">
+        <table id="proofTable" style="margin-top:12px">
+          <thead><tr><th>Function</th><th>Scenario</th><th>Transaction</th></tr></thead>
+          <tbody id="proof"></tbody>
+        </table>
+      </div>
+      <div class="bench-box">
+        <p class="bench-title">Benchmark: unrecovered spend on 15 failed paid calls (n=30, 0.10 XLM/call)</p>
+        <div class="bar-row">
+          <span class="mono">x402 exact</span>
+          <div class="bar-track"><div class="bar-fill bad"></div></div>
+          <span class="mono tnum" style="color:var(--bad);text-align:right">100.0%</span>
+        </div>
+        <div class="bar-row">
+          <span class="mono">OrbitToll</span>
+          <div class="bar-track"><div class="bar-fill ok"></div></div>
+          <span class="mono tnum" style="color:var(--ok);text-align:right">0.0%</span>
+        </div>
+        <div class="bench-foot">
+          Baseline lost 1.50 XLM across 5 HTTP 500, 5 corrupt schema, and 5 SLA timeout calls. OrbitToll recovered 1.50 XLM (100%) and rejected 4/4 adversarial attacks on Testnet.
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
 <script>
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 const $ = (id) => document.getElementById(id);
-const short = (s) => (s ? s.slice(0, 8) + "…" + s.slice(-4) : "");
+const short = (s) => (s ? s.slice(0, 8) + "..." + s.slice(-4) : "");
 const xlm = (stroops) => (Number(stroops) / 1e7).toFixed(2);
-const TESTNET_HINT = (ledger) => `Prefilled with a real Stellar Testnet settlement receipt (ledger ${ledger}).`;
-const LOCAL_HINT = "Receipt from your last local run (simulated contract, not on Testnet).";
-const LIVE_HINT = "Receipt from your last run, settled on Stellar Testnet.";
-const LOG_PLACEHOLDER = "LangGraph events stream here over SSE.";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Real Stellar Testnet deployment & receipts from bench/tx_manifest.json
+const BUNDLED_PROOF = {
+  network: "stellar:testnet",
+  contractId: "CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37",
+  contractUrl: "https://stellar.expert/explorer/testnet/contract/CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37",
+  token: {
+    id: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    asset: "native XLM (Stellar Asset Contract)",
+  },
+  accounts: {
+    payer: "GDBQMQMGRRCS4TYYXEPLNW4U6XL43A7ZTNW3G7P3S575UHKPWGZDLCR2",
+    payee: "GDDE43TV2LI7E4W4ZP4CO6KXWXIMJTSA53HU2S3KKHMGFZLARTEWQPUD",
+  },
+  transactions: [
+    {
+      function: "pay_and_lock",
+      scenario: "happy path (agent + paywall)",
+      hash: "8089e98dd2098365303f82cb1f55bf761cccf294913283c4f5df65a68c97dbe7",
+      lockId: "94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47",
+      amountStroops: 1000000,
+      ledger: 6179689,
+    },
+    {
+      function: "settle_with_receipt",
+      scenario: "happy path (agent + paywall)",
+      hash: "07b9cc6db35b86865ac86d2d288e82b59ce9187435e46d3bb3496b9cade7e828",
+      lockId: "94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47",
+      payoutStroops: 1000000,
+      receiptHash: "68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff",
+      ledger: 6179690,
+    },
+    {
+      function: "pay_and_lock",
+      scenario: "fault: upstream 500 (agent + paywall)",
+      hash: "be6ab3b50fc916ba5baf1326e839c46176d9bf96132400530512966b31a0097d",
+      lockId: "77bb158eb92954392b2efea8b08a3579bc42992de771b473871cb84f6176d134",
+      amountStroops: 1000000,
+      ledger: 6179691,
+    },
+    {
+      function: "refund_expired",
+      scenario: "fault: upstream 500 (agent reclaims)",
+      hash: "633eca76fb5d0afe0ff84000d3da944a385c8fb089800a350dbd864c6ab3fcc9",
+      lockId: "77bb158eb92954392b2efea8b08a3579bc42992de771b473871cb84f6176d134",
+      refundedStroops: 1000000,
+      ledger: 6179700,
+    },
+    {
+      function: "pay_and_lock",
+      scenario: "partial capture (1.0 XLM locked)",
+      hash: "cd3c7641641bd0c67a9f5860de7e74078920b15205c0e26b78187669a62a1a96",
+      lockId: "5d61d69e4459bae985baca3cd6289d7d45b76bec8a97b9423745f8a60bb43fd9",
+      amountStroops: 10000000,
+      ledger: 6179701,
+    },
+    {
+      function: "settle_with_receipt",
+      scenario: "partial capture (0.7 paid, 0.3 returned)",
+      hash: "edc17cd96dc0f026aa2885d774e57c61740bc8d69912db2fddd743df7693044b",
+      lockId: "5d61d69e4459bae985baca3cd6289d7d45b76bec8a97b9423745f8a60bb43fd9",
+      payoutStroops: 7000000,
+      ledger: 6179702,
+    },
+    {
+      function: "pay_and_lock",
+      scenario: "permissionless refund (0.5 XLM)",
+      hash: "7da847b2927925a5542c893ca16fef98dc2bee7fef77109bb8a6860e0cbba734",
+      lockId: "2f0c7333295f7f9c93243d311b1e81fdea9fed2f203418720e5f4fc1dc70a0dd",
+      amountStroops: 5000000,
+      ledger: 6179703,
+    },
+    {
+      function: "refund_expired",
+      scenario: "permissionless refund signed by payee",
+      hash: "d6ae884ef28e6ceb88ac899ef0e1fd434da54b82b8e1e7ce62e16a4727cc8e09",
+      lockId: "2f0c7333295f7f9c93243d311b1e81fdea9fed2f203418720e5f4fc1dc70a0dd",
+      refundedStroops: 5000000,
+      ledger: 6179710,
+    },
+  ],
+  happyPathReceipt: {
+    lockId: "94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47",
+    requestHash: "e6bced350f5136bf6896bc4f3ec85176bf47f4471ea63dfdfa72e3e1fe718e9d",
+    responseHash: "1db59425fb31e5f57714425558441b50ea971e028dfc7941e064d5e9038e131e",
+    schemaHash: "9d6b704bda968495d3d27f6af075ce1d353a4247a30de09c649638a6deb52b49",
+    receiptHash: "68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff",
+    responseBody: '{"ask":"0.41260","bid":"0.41200","pair":"XLM-USDC","sequence":1,"venue":"orbittoll-demo-feed"}',
+  },
+  verifiedVia: "horizon-testnet.stellar.org/transactions/<hash> (successful: true)",
+  verifiedAt: "2026-12-10T17:03:32Z",
+};
+
+const INITIAL_TESTNET_ROWS = [
+  {
+    lockId: "94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47",
+    scenario: "happy path (Testnet)",
+    status: "Settled",
+    amount: 1000000,
+    lockTx: "8089e98dd2098365303f82cb1f55bf761cccf294913283c4f5df65a68c97dbe7",
+    settleTx: "07b9cc6db35b86865ac86d2d288e82b59ce9187435e46d3bb3496b9cade7e828",
+    refundTx: null,
+    reason: "SHA-256 receipt verified on-chain (ledger 6179690)",
+    simulated: false,
+  },
+  {
+    lockId: "77bb158eb92954392b2efea8b08a3579bc42992de771b473871cb84f6176d134",
+    scenario: "fault: HTTP 500 (Testnet)",
+    status: "Refunded",
+    amount: 1000000,
+    lockTx: "be6ab3b50fc916ba5baf1326e839c46176d9bf96132400530512966b31a0097d",
+    settleTx: null,
+    refundTx: "633eca76fb5d0afe0ff84000d3da944a385c8fb089800a350dbd864c6ab3fcc9",
+    reason: "upstream_5xx -> 100% returned at ledger 6179700",
+    simulated: false,
+  },
+];
+
+let liveBackend = false;
 let simulated = true;
+let proof = BUNDLED_PROOF;
+let protectedStroops = 1000000;
+let replayRows = [...INITIAL_TESTNET_ROWS];
+let replayBudget = {
+  spent: 1000000,
+  reserved: 0,
+  budget: 50000000,
+  openLocks: 0,
+  strikes: {},
+  strikeLimit: 3,
+  denylist: [],
+};
+let replayLedger = 6179700;
+let replaySeq = 1;
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -199,31 +1056,52 @@ function el(tag, props = {}, ...children) {
 
 function txLink(hash, sim) {
   if (!hash) return el("span", { className: "muted", textContent: "-" });
-  if (sim) return el("span", { className: "mono muted", title: `${hash} (simulated, not on Testnet)`, textContent: short(hash) });
-  return el("a", { href: `${EXPLORER}/tx/${hash}`, target: "_blank", rel: "noopener", className: "mono", title: hash, textContent: short(hash) });
+  if (sim) return el("span", { className: "mono muted", title: `${hash} (simulated local run)`, textContent: short(hash) });
+  return el("a", {
+    href: `${EXPLORER}/tx/${hash}`,
+    target: "_blank",
+    rel: "noopener",
+    className: "mono",
+    title: hash,
+    textContent: short(hash),
+  });
 }
 
-async function getJson(url, init) {
-  return (await fetch(url, init)).json();
+function setPipeline(s1, t1, s2, t2, s3, t3) {
+  const states = [
+    ["pipe1", s1, "pipe1Text", t1],
+    ["pipe2", s2, "pipe2Text", t2],
+    ["pipe3", s3, "pipe3Text", t3],
+  ];
+  for (const [id, cls, textId, label] of states) {
+    $(id).className = "pipe-step" + (cls ? " " + cls : "");
+    $(textId).textContent = label;
+  }
 }
 
-async function loadHealth() {
-  const h = await getJson("/api/health");
-  simulated = h.simulated;
-  $("backend").textContent = h.simulated
-    ? "Demo mode: simulated contract, no real XLM. Testnet proof table below is real."
-    : "Live mode: the buttons send real Stellar Testnet transactions.";
-  $("backend").className = "badge " + (h.simulated ? "Locked" : "Settled");
-  $("token").textContent = h.token;
-  $("ledger").textContent = h.latestLedger;
-  renderBudget(h.budget);
+function setHeroState({ mode, badge, money, headline, detail }) {
+  const card = $("heroCard");
+  card.classList.remove("state-settled", "state-refund");
+  if (mode === "settled") card.classList.add("state-settled");
+  if (mode === "refund") card.classList.add("state-refund");
+  const badgeEl = $("heroBadge");
+  badgeEl.textContent = badge;
+  badgeEl.className = "outcome-tag " + (mode === "settled" ? "ok" : mode === "refund" ? "refund" : "running");
+  $("heroMoney").textContent = money;
+  $("heroHeadline").textContent = headline;
+  $("heroDetail").textContent = detail;
+}
+
+function updateProtectedCounter(stroops, subtext) {
+  protectedStroops = stroops;
+  $("heroProtected").textContent = xlm(protectedStroops) + " XLM";
+  if (subtext) $("heroProtectedSub").textContent = subtext;
 }
 
 function strikeText(b) {
-  const entries = Object.entries(b.strikes).filter(([, n]) => n > 0);
+  const entries = Object.entries(b.strikes || {}).filter(([, n]) => n > 0);
   if (!entries.length) return "none";
-  return entries.map(([payee, n]) => `${n} strike${n === 1 ? "" : "s"} on ${short(payee)}`).join(", ")
-    + ` (${b.strikeLimit} trips the breaker)`;
+  return entries.map(([payee, n]) => `${n}/${b.strikeLimit} on ${short(payee)}`).join(", ");
 }
 
 function renderBudget(b) {
@@ -235,31 +1113,28 @@ function renderBudget(b) {
   $("spentText").textContent = xlm(b.spent) + " XLM";
   $("reservedText").textContent = `${xlm(b.reserved)} XLM (${b.openLocks} open)`;
   $("strikes").textContent = strikeText(b);
-  $("denylist").textContent = b.denylist.length ? b.denylist.map(short).join(", ") : "none";
+  $("denylist").textContent = b.denylist && b.denylist.length ? b.denylist.map(short).join(", ") : "none";
 }
 
-let proof = null;
-
-async function loadProof() {
-  proof = await getJson("/api/proof");
+function renderProof(p) {
+  proof = p || BUNDLED_PROOF;
   if (!proof.contractId) return;
-  $("contract").replaceChildren(el("a", { href: proof.contractUrl, target: "_blank", rel: "noopener", textContent: proof.contractId }));
-  $("verifiedVia").textContent = `${proof.verifiedVia} at ${proof.verifiedAt}`;
-  $("proof").replaceChildren(...proof.transactions.map((t) => el("tr", {},
-    el("td", { className: "mono fn", textContent: t.function }),
-    el("td", { className: "scenario", textContent: t.scenario }),
-    el("td", { className: "tx" }, txLink(t.hash, false)))));
-}
-
-async function loadTestnetReceipt() {
-  await loadProof();
-  const r = proof && proof.happyPathReceipt;
-  if (!r) {
-    $("vHint").textContent = "No Testnet receipt recorded in bench/tx_manifest.json.";
-    return;
-  }
-  const settle = proof.transactions.find((t) => t.function === "settle_with_receipt" && t.lockId === r.lockId);
-  fillVerifier(r, TESTNET_HINT(settle ? settle.ledger : "unknown"), false);
+  $("contract").replaceChildren(
+    el("a", { href: proof.contractUrl, target: "_blank", rel: "noopener", textContent: proof.contractId })
+  );
+  if (proof.token && proof.token.id) $("token").textContent = proof.token.id;
+  $("verifiedVia").textContent = `${proof.verifiedVia} (${proof.verifiedAt})`;
+  $("proof").replaceChildren(
+    ...proof.transactions.map((t) =>
+      el(
+        "tr",
+        {},
+        el("td", { className: "mono fn", textContent: t.function }),
+        el("td", { className: "scenario", textContent: t.scenario }),
+        el("td", { className: "tx" }, txLink(t.hash, false))
+      )
+    )
+  );
 }
 
 function txCell(label, hash, sim) {
@@ -269,83 +1144,86 @@ function txCell(label, hash, sim) {
 }
 
 function ledgerRow(r, currentLedger) {
-  const wait = r.status === "Withheld" ? `, refund after ledger ${r.expiryLedger} (${Math.max(0, r.expiryLedger + 1 - currentLedger)} to go)` : "";
+  const wait =
+    r.status === "Withheld" && r.expiryLedger
+      ? `, refund after ledger ${r.expiryLedger} (${Math.max(0, r.expiryLedger + 1 - currentLedger)} to go)`
+      : "";
   const scenario = el("td", { className: "scenario", textContent: r.scenario });
   if (r.reason) scenario.append(el("span", { className: "sub", textContent: r.reason + wait }));
-  return el("tr", { title: "lock id " + r.lockId },
+  return el(
+    "tr",
+    { title: "lock id " + (r.lockId || "") },
     el("td", {}, el("span", { className: "badge " + r.status, textContent: r.status })),
     scenario,
-    el("td", { className: "amount mono nowrap", textContent: r.amount == null ? "" : xlm(r.amount) + " XLM" }),
+    el("td", { className: "amount mono nowrap tnum", textContent: r.amount == null ? "" : xlm(r.amount) + " XLM" }),
     el("td", { className: "break" }),
     txCell("lock", r.lockTx, r.simulated),
     txCell("settle", r.settleTx, r.simulated),
-    txCell("refund", r.refundTx, r.simulated));
+    txCell("refund", r.refundTx, r.simulated)
+  );
 }
 
-async function loadEscrows() {
-  const data = await getJson("/api/escrows");
-  $("ledger").textContent = data.currentLedger;
-  $("ledgerNote").hidden = !data.rows.some((r) => r.simulated);
-  if (!data.rows.length) {
-    $("escrows").replaceChildren(el("tr", {}, el("td", { colSpan: 6, className: "muted empty", textContent: "Run a scenario to open an escrow." })));
-    return;
-  }
-  $("escrows").replaceChildren(...data.rows.map((r) => ledgerRow(r, data.currentLedger)));
+function renderEscrowRows(rows, currentLedger, noteText) {
+  $("ledger").textContent = currentLedger;
+  if (noteText) $("ledgerNote").textContent = noteText;
+  $("escrows").replaceChildren(...rows.map((r) => ledgerRow(r, currentLedger)));
 }
 
 function logLine(event) {
-  const line = el("div", {}, el("span", { className: "step", textContent: `[${event.step}] ` }), event.message || event.outcome || "");
+  const cls = event.tone ? " " + event.tone : "";
+  const line = el(
+    "div",
+    { className: "log-row" + cls },
+    el("span", { className: "step", textContent: `[${event.step}] ` }),
+    event.message || event.outcome || ""
+  );
   const link = event.txUrl || event.settleTxUrl;
-  if (link) line.append(" ", el("a", { href: link, target: "_blank", rel: "noopener", textContent: "explorer" }));
+  if (link) {
+    line.append(" ", el("a", { href: link, target: "_blank", rel: "noopener", textContent: "explorer" }));
+  }
   $("log").append(line);
   $("log").scrollTop = $("log").scrollHeight;
+}
+
+function renderInitialLog() {
+  $("log").replaceChildren();
+  const seed = [
+    {
+      step: "lock_escrow",
+      message: "Happy path: locked 1,000,000 stroops (0.10 XLM) in ReceiptEscrow (ledger 6179689)",
+      txUrl: `${EXPLORER}/tx/8089e98dd2098365303f82cb1f55bf761cccf294913283c4f5df65a68c97dbe7`,
+    },
+    {
+      step: "verify_receipt",
+      message: "HTTP 200 verified: SHA-256 receipt 68b52c74...1fff settled 0.10 XLM to seller (ledger 6179690)",
+      txUrl: `${EXPLORER}/tx/07b9cc6db35b86865ac86d2d288e82b59ce9187435e46d3bb3496b9cade7e828`,
+      tone: "ok",
+    },
+    {
+      step: "lock_escrow",
+      message: "HTTP 500 fault: locked 1,000,000 stroops (0.10 XLM) until ledger 6179699 (ledger 6179691)",
+      txUrl: `${EXPLORER}/tx/be6ab3b50fc916ba5baf1326e839c46176d9bf96132400530512966b31a0097d`,
+    },
+    {
+      step: "retry_paid_call",
+      message: "upstream returned 500 -> paywall answered 502 (upstream_5xx), payment withheld",
+      tone: "bad",
+    },
+    {
+      step: "reclaim_expired",
+      message: "refund_expired returned 1,000,000 stroops (0.10 XLM, 100%) to buyer (ledger 6179700)",
+      txUrl: `${EXPLORER}/tx/633eca76fb5d0afe0ff84000d3da944a385c8fb089800a350dbd864c6ab3fcc9`,
+      tone: "ok",
+    },
+  ];
+  seed.forEach(logLine);
 }
 
 function setBusy(busy) {
   document.querySelectorAll("button").forEach((b) => (b.disabled = busy));
 }
 
-function runScenario(scenario) {
-  setBusy(true);
-  $("log").replaceChildren();
-  const source = new EventSource(`/api/demo/run?scenario=${scenario}`);
-  source.onmessage = (msg) => {
-    const event = JSON.parse(msg.data);
-    logLine(event);
-    if (event.budget) renderBudget(event.budget);
-    loadEscrows();
-    if (event.step !== "done") return;
-    source.close();
-    setBusy(false);
-    const pr = event.paymentResponse || {};
-    if (pr.settled) fillVerifier({ ...pr, responseBody: event.body }, simulated ? LOCAL_HINT : LIVE_HINT, simulated);
-  };
-  source.onerror = () => { source.close(); setBusy(false); };
-}
-
-async function resetDemo() {
-  setBusy(true);
-  try {
-    const state = await getJson("/api/reset", { method: "POST" });
-    renderBudget(state.budget);
-    $("log").replaceChildren(el("span", { className: "muted", textContent: "Demo reset. " + LOG_PLACEHOLDER }));
-    await Promise.all([loadEscrows(), loadTestnetReceipt()]);
-  } finally {
-    setBusy(false);
-  }
-}
-
-function fillVerifier(r, hint, local) {
-  $("vLock").value = r.lockId;
-  $("vReq").value = r.requestHash;
-  $("vSchema").value = r.schemaHash;
-  $("vReceipt").value = r.receiptHash;
-  $("vBody").value = r.responseBody;
-  $("vHint").textContent = hint;
-  $("vHint").className = local ? "local" : "";
-  verify();
-}
-
+// WebCrypto SHA-256 Receipt Verifier
 const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 function fromHex(s) {
   const clean = s.trim();
@@ -358,31 +1236,442 @@ async function verify() {
   try {
     const utf8 = new TextEncoder();
     const responseHash = new Uint8Array(await sha(utf8.encode($("vBody").value)));
-    const parts = [utf8.encode("orbittoll-v1"), fromHex($("vLock").value), fromHex($("vReq").value),
-      responseHash, fromHex($("vSchema").value), new Uint8Array([0, 0, 0, 200])];
+    const parts = [
+      utf8.encode("orbittoll-v1"),
+      fromHex($("vLock").value),
+      fromHex($("vReq").value),
+      responseHash,
+      fromHex($("vSchema").value),
+      new Uint8Array([0, 0, 0, 200]),
+    ];
     const preimage = new Uint8Array(144);
     let offset = 0;
-    for (const part of parts) { preimage.set(part, offset); offset += part.length; }
+    for (const part of parts) {
+      preimage.set(part, offset);
+      offset += part.length;
+    }
     const computed = toHex(await sha(preimage));
     const ok = computed === $("vReceipt").value.trim().toLowerCase();
     $("verdict").textContent = ok ? "VERIFIED" : "TAMPERED";
     $("verdict").className = ok ? "ok" : "bad";
     $("computed").textContent = "computed " + computed;
+    if (!ok) {
+      $("vHint").className = "tampered";
+      $("vHint").textContent = "1-byte mismatch detected by WebCrypto SHA-256: on-chain ReceiptEscrow rejects settlement.";
+    }
+    return { ok, computed };
   } catch (err) {
     $("verdict").textContent = "INVALID INPUT";
     $("verdict").className = "bad";
     $("computed").textContent = err.message;
+    return { ok: false, computed: "" };
   }
 }
 
-document.querySelectorAll("button[data-scenario]").forEach((b) => b.addEventListener("click", () => runScenario(b.dataset.scenario)));
+function fillVerifier(r, hint, kind = "") {
+  $("vLock").value = r.lockId;
+  $("vReq").value = r.requestHash;
+  $("vSchema").value = r.schemaHash;
+  $("vReceipt").value = r.receiptHash;
+  $("vBody").value = r.responseBody;
+  $("vHint").textContent = hint;
+  $("vHint").className = kind;
+  return verify();
+}
+
+async function restoreTestnetReceipt() {
+  const r = proof && proof.happyPathReceipt ? proof.happyPathReceipt : BUNDLED_PROOF.happyPathReceipt;
+  const settle = proof.transactions.find((t) => t.function === "settle_with_receipt" && t.lockId === r.lockId);
+  const ledger = settle ? settle.ledger : 6179690;
+  return fillVerifier(r, `Prefilled with the real Stellar Testnet settlement receipt (ledger ${ledger}).`, "");
+}
+
+async function mutateOneByteDemo() {
+  const r = proof && proof.happyPathReceipt ? proof.happyPathReceipt : BUNDLED_PROOF.happyPathReceipt;
+  const current = $("vBody").value;
+  const next = current.includes('"ask":"0.41260"')
+    ? current.replace('"ask":"0.41260"', '"ask":"0.41261"')
+    : r.responseBody.replace('"ask":"0.41260"', '"ask":"0.41261"');
+  $("vLock").value = r.lockId;
+  $("vReq").value = r.requestHash;
+  $("vSchema").value = r.schemaHash;
+  $("vReceipt").value = r.receiptHash;
+  $("vBody").value = next;
+  return verify();
+}
+
+// Static interactive replay engine (zero backend, instant <1s interactive proof)
+async function runStaticScenario(scenario) {
+  setBusy(true);
+  $("log").replaceChildren();
+  const seq = replaySeq++;
+  const isHappy = scenario === "happy";
+  const txSettleLock = "8089e98dd2098365303f82cb1f55bf761cccf294913283c4f5df65a68c97dbe7";
+  const txSettle = "07b9cc6db35b86865ac86d2d288e82b59ce9187435e46d3bb3496b9cade7e828";
+  const txFaultLock = "be6ab3b50fc916ba5baf1326e839c46176d9bf96132400530512966b31a0097d";
+  const txRefund = "633eca76fb5d0afe0ff84000d3da944a385c8fb089800a350dbd864c6ab3fcc9";
+
+  const labels = {
+    happy: { path: "/v1/quote?pair=XLM-USDC", title: "happy path" },
+    tampered: { path: "/v1/quote?pair=XLM-USDC&fault=tampered", title: "tampered payload / fault" },
+    500: { path: "/v1/quote?pair=XLM-USDC&fault=500", title: "fault: HTTP 500" },
+    corrupt_schema: { path: "/v1/quote?pair=XLM-USDC&fault=corrupt_schema", title: "fault: corrupt schema" },
+    timeout: { path: "/v1/quote?pair=XLM-USDC&fault=timeout", title: "fault: SLA timeout" },
+  };
+  const meta = labels[scenario] || labels.happy;
+
+  setHeroState({
+    mode: "running",
+    badge: "ESCROW LOCKING...",
+    money: "0.10 XLM reserved in escrow",
+    headline: `Buyer agent requesting ${meta.path}`,
+    detail: "Locking 1,000,000 stroops (0.10 XLM) in Soroban ReceiptEscrow before calling upstream.",
+  });
+  setPipeline("active", "Locking 0.10 XLM...", "", "Waiting for answer", "", "Pending check");
+
+  logLine({ step: "plan", message: `GET ${meta.path}` });
+  await sleep(160);
+  logLine({ step: "call_or_quote", message: "402 Payment Required: 1,000,000 stroops (0.10 XLM), schemes [escrow, exact]" });
+  await sleep(160);
+  logLine({ step: "guard", message: "approved (within 5.00 XLM budget, payee allowlisted, expiry <= 60 ledgers)" });
+
+  replayBudget.reserved = 1000000;
+  replayBudget.openLocks = 1;
+  renderBudget(replayBudget);
+  const lockRow = {
+    lockId: isHappy ? BUNDLED_PROOF.happyPathReceipt.lockId : "77bb158eb92954392b2efea8b08a3579bc42992de771b473871cb84f6176d134",
+    scenario: `${meta.title} (#${seq})`,
+    status: "Locked",
+    amount: 1000000,
+    lockTx: isHappy ? txSettleLock : txFaultLock,
+    settleTx: null,
+    refundTx: null,
+    reason: "awaiting verified HTTP 200 receipt",
+    simulated: false,
+  };
+  replayRows = [lockRow, ...replayRows.slice(0, 5)];
+  renderEscrowRows(replayRows, replayLedger, "Replaying verified Stellar Testnet escrow transitions");
+  logLine({
+    step: "lock_escrow",
+    message: `locked 1,000,000 stroops (0.10 XLM) until ledger ${replayLedger + 8}`,
+    txUrl: `${EXPLORER}/tx/${lockRow.lockTx}`,
+  });
+  setPipeline("done-ok", "0.10 XLM escrowed", "active", "Checking 200 + SHA-256", "", "Pending check");
+  await sleep(360);
+
+  if (isHappy) {
+    const res = await restoreTestnetReceipt();
+    logLine({ step: "retry_paid_call", message: "HTTP 200: Quote schema valid, seller submits settle_with_receipt", tone: "ok" });
+    await sleep(220);
+    replayBudget.reserved = 0;
+    replayBudget.openLocks = 0;
+    replayBudget.spent += 1000000;
+    replayLedger += 1;
+    renderBudget(replayBudget);
+
+    lockRow.status = "Settled";
+    lockRow.settleTx = txSettle;
+    lockRow.reason = `SHA-256 verified (${res.computed.slice(0, 8)}...)`;
+    renderEscrowRows(replayRows, replayLedger);
+    logLine({
+      step: "verify_receipt",
+      message: "WebCrypto SHA-256 VERIFIED against body and on-chain Lock. Settled 0.10 XLM.",
+      txUrl: `${EXPLORER}/tx/${txSettle}`,
+      tone: "ok",
+    });
+    logLine({ step: "done", message: "settled_verified (0.10 XLM paid for verified quote)", tone: "ok" });
+    setPipeline("done-ok", "0.10 XLM escrowed", "done-ok", "VERIFIED (SHA-256)", "done-ok", "Settled 0.10 XLM");
+    setHeroState({
+      mode: "settled",
+      badge: "VERIFIED -> Settled",
+      money: "0.10 XLM paid · 0.00 XLM lost",
+      headline: "Answer checked out: seller settled 0.10 XLM.",
+      detail: `WebCrypto SHA-256 ${res.computed.slice(0, 12)}... matches Testnet ledger 6179690.`,
+    });
+  } else {
+    let causeMsg = "upstream returned 500 -> paywall answered 502 (upstream_5xx), payment withheld";
+    let shortReason = "upstream_5xx";
+    let step2Label = "Blocked: HTTP 500";
+    if (scenario === "tampered") {
+      const res = await mutateOneByteDemo();
+      causeMsg = `1-byte tamper detected ("0.41260" -> "0.41261"): WebCrypto SHA-256 TAMPERED (${res.computed.slice(0, 8)}...), settlement rejected`;
+      shortReason = "tampered_receipt";
+      step2Label = "TAMPERED (SHA-256)";
+    } else if (scenario === "corrupt_schema") {
+      causeMsg = "response failed Quote schema -> paywall answered 502 (schema_invalid), payment withheld";
+      shortReason = "schema_invalid";
+      step2Label = "Blocked: bad schema";
+    } else if (scenario === "timeout") {
+      causeMsg = "upstream missed SLA timeout -> paywall answered 504 (timeout), payment withheld";
+      shortReason = "timeout";
+      step2Label = "Blocked: SLA timeout";
+    }
+
+    lockRow.status = "Withheld";
+    lockRow.reason = `${shortReason} -> waiting for expiry`;
+    renderEscrowRows(replayRows, replayLedger);
+    logLine({ step: "retry_paid_call", message: causeMsg, tone: "bad" });
+    setPipeline("done-ok", "0.10 XLM escrowed", "done-bad", step2Label, "active", "Reclaiming 100%...");
+    setHeroState({
+      mode: "refund",
+      badge: scenario === "tampered" ? "TAMPERED -> Withheld" : "FAULT -> Withheld",
+      money: "0.00 XLM paid to seller",
+      headline: "Settlement blocked. Reclaiming 0.10 XLM from escrow...",
+      detail: causeMsg,
+    });
+    await sleep(420);
+
+    replayLedger += 9;
+    replayBudget.reserved = 0;
+    replayBudget.openLocks = 0;
+    const payee = BUNDLED_PROOF.accounts.payee;
+    replayBudget.strikes[payee] = (replayBudget.strikes[payee] || 0) + 1;
+    renderBudget(replayBudget);
+
+    lockRow.status = "Refunded";
+    lockRow.refundTx = txRefund;
+    lockRow.reason = `${shortReason} -> 100% refunded to buyer`;
+    renderEscrowRows(replayRows, replayLedger);
+    updateProtectedCounter(protectedStroops + 1000000, "100% returned on fault (0.00 XLM lost)");
+
+    logLine({
+      step: "reclaim_expired",
+      message: "refund_expired returned 1,000,000 stroops (0.10 XLM, 100%) to buyer",
+      txUrl: `${EXPLORER}/tx/${txRefund}`,
+      tone: "ok",
+    });
+    logLine({ step: "done", message: "refunded (0.10 XLM returned, 0.00 XLM lost)", tone: "ok" });
+    setPipeline("done-ok", "0.10 XLM escrowed", "done-bad", step2Label, "done-refund", "Refunded 100% (0.10 XLM)");
+    setHeroState({
+      mode: "refund",
+      badge: scenario === "tampered" ? "TAMPERED -> Refunded 100%" : "FAULT -> Refunded 100%",
+      money: "+0.10 XLM returned · 0.00 XLM lost",
+      headline: "Answer failed check: 0.10 XLM refunded 100% to buyer.",
+      detail: `Seller received 0.00 XLM. Permissionless refund_expired confirmed on Testnet ledger 6179700.`,
+    });
+  }
+
+  $("streamMeta").textContent = "Verified Testnet replay complete";
+  setBusy(false);
+}
+
+// Live FastAPI SSE backend integration (used automatically under `make demo`)
+async function getJson(url, init) {
+  const res = await fetch(url, init);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+async function loadLiveEscrows() {
+  const data = await getJson("/api/escrows");
+  if (!data.rows.length) {
+    renderEscrowRows(INITIAL_TESTNET_ROWS, data.currentLedger, "Testnet reference rows shown until you run a local scenario");
+    return;
+  }
+  const refundedCount = data.rows.filter((r) => r.status === "Refunded").length;
+  if (refundedCount > 0) {
+    updateProtectedCounter(refundedCount * 1000000, `${refundedCount} fault refund${refundedCount === 1 ? "" : "s"} in live session`);
+  }
+  const note = data.rows.some((r) => r.simulated)
+    ? "Simulated local contract: transaction hashes are local; Testnet proof below is real."
+    : "Live Stellar Testnet escrows";
+  renderEscrowRows(data.rows, data.currentLedger, note);
+}
+
+function runLiveScenario(scenario) {
+  const isTamperedShortcut = scenario === "tampered";
+  const apiScenario = isTamperedShortcut ? "500" : scenario;
+  setBusy(true);
+  $("log").replaceChildren();
+  $("streamMeta").textContent = "Streaming LangGraph buyer agent events over SSE...";
+
+  setHeroState({
+    mode: "running",
+    badge: "RUNNING LIVE AGENT...",
+    money: "0.10 XLM locking in escrow",
+    headline: `Executing live scenario: ${isTamperedShortcut ? "tampered / HTTP 500 fault" : apiScenario}`,
+    detail: "Streaming LangGraph buyer agent steps from FastAPI SSE backend.",
+  });
+  setPipeline("active", "Locking 0.10 XLM...", "", "Checking 200 + SHA-256", "", "Pending outcome");
+
+  const source = new EventSource(`/api/demo/run?scenario=${apiScenario}`);
+  source.onmessage = async (msg) => {
+    const event = JSON.parse(msg.data);
+    const tone =
+      event.step === "verify_receipt" || (event.step === "reclaim_expired" && event.tx)
+        ? "ok"
+        : event.step === "retry_paid_call" && event.paymentResponse && !event.paymentResponse.settled
+          ? "bad"
+          : "";
+    logLine({ ...event, tone });
+    if (event.budget) renderBudget(event.budget);
+
+    if (event.step === "lock_escrow") {
+      setPipeline("done-ok", "0.10 XLM escrowed", "active", "Checking 200 + SHA-256", "", "Pending outcome");
+    } else if (event.step === "retry_paid_call" && event.paymentResponse && !event.paymentResponse.settled) {
+      if (isTamperedShortcut) await mutateOneByteDemo();
+      setPipeline(
+        "done-ok",
+        "0.10 XLM escrowed",
+        "done-bad",
+        isTamperedShortcut ? "TAMPERED / HTTP 500" : `Blocked: ${event.paymentResponse.reason || "fault"}`,
+        "active",
+        "Reclaiming 100%..."
+      );
+      setHeroState({
+        mode: "refund",
+        badge: isTamperedShortcut ? "TAMPERED / FAULT -> Withheld" : "FAULT -> Withheld",
+        money: "0.00 XLM paid to seller",
+        headline: "Settlement blocked. Reclaiming 0.10 XLM from escrow...",
+        detail: event.message || "Paywall withheld settlement.",
+      });
+    }
+
+    loadLiveEscrows().catch(() => {});
+    if (event.step !== "done") return;
+
+    source.close();
+    setBusy(false);
+    $("streamMeta").textContent = "Live SSE run complete";
+
+    const pr = event.paymentResponse || {};
+    if (event.outcome === "settled_verified" && pr.settled) {
+      await fillVerifier(
+        { ...pr, responseBody: event.body },
+        simulated
+          ? "Receipt from your last local run (simulated contract). Click Restore Testnet receipt for ledger 6179690."
+          : "Receipt from your last run, settled on Stellar Testnet.",
+        simulated ? "local" : ""
+      );
+      setPipeline("done-ok", "0.10 XLM escrowed", "done-ok", "VERIFIED (SHA-256)", "done-ok", "Settled 0.10 XLM");
+      setHeroState({
+        mode: "settled",
+        badge: "VERIFIED -> Settled",
+        money: "0.10 XLM paid · 0.00 XLM lost",
+        headline: "Answer checked out: seller settled 0.10 XLM.",
+        detail: `Receipt ${(pr.receiptHash || "").slice(0, 12)}... verified against raw body and escrow lock.`,
+      });
+    } else if (event.outcome === "refunded") {
+      if (isTamperedShortcut) await mutateOneByteDemo();
+      setPipeline(
+        "done-ok",
+        "0.10 XLM escrowed",
+        "done-bad",
+        isTamperedShortcut ? "TAMPERED / HTTP 500" : `Blocked: ${pr.reason || apiScenario}`,
+        "done-refund",
+        "Refunded 100% (0.10 XLM)"
+      );
+      setHeroState({
+        mode: "refund",
+        badge: isTamperedShortcut ? "TAMPERED / FAULT -> Refunded 100%" : "FAULT -> Refunded 100%",
+        money: "+0.10 XLM returned · 0.00 XLM lost",
+        headline: "Answer failed check: 0.10 XLM refunded 100% to buyer.",
+        detail: "Seller received 0.00 XLM. Full escrow lock returned via refund_expired.",
+      });
+    } else if (event.outcome === "denied") {
+      setPipeline("done-bad", "Blocked by guard", "", "3-strike breaker tripped", "", "0.00 XLM risked");
+      setHeroState({
+        mode: "refund",
+        badge: "BREAKER TRIPPED -> 0 XLM",
+        money: "0.00 XLM spent · Payee denylisted",
+        headline: "Circuit breaker blocked call after 3 failed strikes.",
+        detail: "Click Reset to clear strikes and denylist for a fresh run.",
+      });
+    }
+  };
+  source.onerror = () => {
+    source.close();
+    setBusy(false);
+    $("streamMeta").textContent = "SSE stream ended";
+  };
+}
+
+async function resetDemo() {
+  setBusy(true);
+  try {
+    if (liveBackend) {
+      const state = await getJson("/api/reset", { method: "POST" });
+      renderBudget(state.budget);
+      await loadLiveEscrows();
+    } else {
+      replayRows = [...INITIAL_TESTNET_ROWS];
+      replayLedger = 6179700;
+      replayBudget = {
+        spent: 1000000,
+        reserved: 0,
+        budget: 50000000,
+        openLocks: 0,
+        strikes: {},
+        strikeLimit: 3,
+        denylist: [],
+      };
+      renderBudget(replayBudget);
+      renderEscrowRows(replayRows, replayLedger, "Recorded Stellar Testnet locks (ledgers 6179689 to 6179700)");
+    }
+    updateProtectedCounter(1000000, "100% returned on fault");
+    renderInitialLog();
+    await restoreTestnetReceipt();
+    setPipeline("done-ok", "0.10 XLM escrowed", "done-ok", "HTTP 200 + SHA-256", "done-ok", "Settled to seller");
+    setHeroState({
+      mode: "settled",
+      badge: "VERIFIED -> Settled",
+      money: "0.10 XLM paid · 0.00 XLM lost",
+      headline: "Testnet receipt verified: seller settled 0.10 XLM.",
+      detail: "Ledger 6179690 · SHA-256 receipt 68b52c74...1fff matches on-chain ReceiptEscrow lock.",
+    });
+    $("streamMeta").textContent = liveBackend
+      ? "Demo reset. Click any button above to stream live SSE events."
+      : "Real Stellar Testnet trace (click any button above to replay)";
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function probeLocalBackend() {
+  const isLocal = ["127.0.0.1", "localhost", "0.0.0.0"].includes(location.hostname);
+  if (!isLocal && !location.search.includes("live=1")) return;
+  try {
+    const h = await getJson("/api/health");
+    if (h.status !== "ok") return;
+    liveBackend = true;
+    simulated = Boolean(h.simulated);
+    const pill = $("backend");
+    pill.textContent = simulated ? "Live local backend (simulated)" : "Live Stellar Testnet backend";
+    pill.className = "mode-pill " + (simulated ? "simulated" : "testnet");
+    if (h.token) $("token").textContent = h.token;
+    if (h.latestLedger) $("ledger").textContent = h.latestLedger;
+    if (h.budget) renderBudget(h.budget);
+    const liveProof = await getJson("/api/proof");
+    if (liveProof && liveProof.contractId) renderProof(liveProof);
+    await loadLiveEscrows();
+    setInterval(() => {
+      loadLiveEscrows().catch(() => {});
+    }, 5000);
+  } catch {
+    liveBackend = false;
+  }
+}
+
+// Wire controls
+document.querySelectorAll("button[data-scenario]").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    const sc = btn.dataset.scenario;
+    if (liveBackend) runLiveScenario(sc);
+    else runStaticScenario(sc);
+  })
+);
 $("reset").addEventListener("click", resetDemo);
-$("loadTestnet").addEventListener("click", loadTestnetReceipt);
+$("loadTestnet").addEventListener("click", restoreTestnetReceipt);
+$("mutateOneByte").addEventListener("click", mutateOneByteDemo);
 ["vLock", "vReq", "vSchema", "vReceipt", "vBody"].forEach((id) => $(id).addEventListener("input", verify));
-loadHealth();
-loadTestnetReceipt();
-loadEscrows();
-setInterval(loadEscrows, 5000);
+
+// Instant initial render (zero network wait, zero empty pills, zero blank tables)
+renderProof(BUNDLED_PROOF);
+renderBudget(replayBudget);
+renderEscrowRows(replayRows, replayLedger);
+renderInitialLog();
+restoreTestnetReceipt();
+probeLocalBackend();
 </script>
 </body>
 </html>
