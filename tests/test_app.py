@@ -71,10 +71,15 @@ async def test_index_html_has_populated_hero_and_no_empty_pills(
     response = await h.client.get("/")
     assert response.status_code == 200
     html = response.text
-    assert "Agents pay only for answers that check out." in html
+    assert "Agents Pay Only for Verified Answers" in html
     assert "CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37" in html
-    assert ">Verified Testnet replay<" in html
+    assert "SETTLED · 0.10 XLM · Ledger 6179690" in html
+    assert "94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47" in html
+    assert "68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff" in html
     assert ">VERIFIED<" in html
     assert 'class="badge"></span>' not in html
     assert 'id="verdict" role="status"></div>' not in html
+    assert "cdn.tailwindcss.com" not in html
+    assert "esc_9f4a2b81c04e7d19" not in html
+    assert "GB7X...K9M2" not in html
     assert "\u2014" not in html
