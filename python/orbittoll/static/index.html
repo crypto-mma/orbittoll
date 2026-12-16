@@ -75,6 +75,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .nowrap { white-space: nowrap; }
   .wrap { overflow-wrap: anywhere; }
   .text-on-surface { color: var(--on-surface); }
   .text-muted { color: var(--on-surface-variant); }
@@ -423,7 +424,11 @@
   }
   .fault-pill {
     appearance: none;
-    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 12px;
     border-radius: 8px;
     border: 1px solid var(--outline-variant);
     background: var(--surface-container-low);
@@ -453,7 +458,11 @@
   }
   .btn-reset-quiet {
     appearance: none;
-    padding: 6px 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 12px;
     border-radius: 8px;
     border: 1px solid var(--outline-variant);
     background: transparent;
@@ -542,13 +551,14 @@
 
   /* 3-Node Illuminated Rail */
   .rail-stage {
-    padding: 8px 0 4px;
+    padding: 4px 0;
     position: relative;
   }
   .rail-nodes {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr) 18px minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0;
     position: relative;
     z-index: 1;
   }
@@ -603,30 +613,23 @@
     letter-spacing: 0.01em;
     color: var(--on-surface);
   }
-  .rail-connectors {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 48px;
-    margin-top: 8px;
-    pointer-events: none;
-  }
   .rail-connector-line {
+    align-self: center;
+    width: 18px;
     height: 2px;
-    flex: 1;
     border-radius: 9999px;
-    background: rgba(16, 185, 129, 0.55);
-    transition: background 0.2s ease;
+    background: var(--primary);
+    box-shadow: 0 0 8px rgba(78, 222, 163, 0.35);
+    pointer-events: none;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
   }
   .rail-connector-line.is-fault {
-    background: rgba(255, 185, 95, 0.55);
+    background: var(--secondary);
+    box-shadow: 0 0 8px rgba(255, 185, 95, 0.35);
   }
   .rail-connector-line.is-running {
-    background: rgba(123, 208, 255, 0.55);
-  }
-  .rail-connector-gap {
-    width: 36px;
-    flex: none;
+    background: var(--info);
+    box-shadow: 0 0 8px rgba(123, 208, 255, 0.35);
   }
 
   /* Lower 2-Column Sub-Cards inside Right Console */
@@ -695,7 +698,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
   }
   .trace-line-key {
     min-width: 0;
@@ -744,7 +747,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     min-width: 0;
   }
   .proof-key {
@@ -1301,8 +1304,14 @@
     .btn-cta-valid,
     .btn-cta-fault {
       min-height: 44px;
-      font-size: 12px;
-      padding: 11px 14px;
+      font-size: 11.5px;
+      padding: 11px 12px;
+      gap: 8px;
+    }
+    .fault-pill,
+    .btn-reset-quiet {
+      min-height: 42px;
+      padding: 9px 13px;
     }
     .console-col {
       padding: 16px 14px;
@@ -1312,15 +1321,22 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 10px;
     }
-    .rail-connectors { display: none; }
+    .rail-connector-line { display: none; }
     .subcards-grid {
       grid-template-columns: minmax(0, 1fr);
       gap: 12px;
     }
     .subcard { padding: 14px; }
+    .trace-lines { gap: 9px; }
+    .trace-line {
+      flex-wrap: wrap;
+      gap: 4px 16px;
+    }
+    .trace-line-val { margin-left: auto; }
+    .proof-rows { gap: 12px; }
     .proof-row {
       flex-wrap: wrap;
-      gap: 4px 10px;
+      gap: 6px 16px;
     }
     .proof-val-wrap { margin-left: auto; }
     .kv-row {
@@ -1409,7 +1425,7 @@
           </button>
 
           <button type="button" class="btn-cta-fault" id="btn-fault-call">
-            <span>Simulate Upstream Fault (100% Auto-Refund)</span>
+            <span>Simulate Upstream Fault <span class="nowrap">(100% Auto-Refund)</span></span>
             <svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
               <path d="M3 3v5h5"></path>
@@ -1450,6 +1466,8 @@
               <div class="rail-node-sub tnum" id="node-1-sub">0.10 XLM</div>
             </div>
 
+            <div class="rail-connector-line" id="connector-1" aria-hidden="true"></div>
+
             <div class="rail-node" id="node-2">
               <div class="rail-node-head">
                 <span class="rail-node-title" id="node-2-title">02 SHA-256 VERIFY</span>
@@ -1458,6 +1476,8 @@
               <div class="rail-node-sub" id="node-2-sub">Digest Match</div>
             </div>
 
+            <div class="rail-connector-line" id="connector-2" aria-hidden="true"></div>
+
             <div class="rail-node" id="node-3">
               <div class="rail-node-head">
                 <span class="rail-node-title" id="node-3-title">03 FINALITY</span>
@@ -1465,12 +1485,6 @@
               </div>
               <div class="rail-node-sub tnum" id="node-3-sub">Settled Ledger #6179690</div>
             </div>
-          </div>
-
-          <div class="rail-connectors" aria-hidden="true">
-            <div class="rail-connector-line" id="connector-1"></div>
-            <div class="rail-connector-gap"></div>
-            <div class="rail-connector-line" id="connector-2"></div>
           </div>
         </div>
 
@@ -1513,7 +1527,7 @@
                 <div class="proof-row">
                   <span class="proof-key">Escrow Lock ID</span>
                   <div class="proof-val-wrap">
-                    <span class="proof-val truncate" id="proof-lock-id" title="94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47">94844fce...e334f47</span>
+                    <span class="proof-val truncate" id="proof-lock-id" title="94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47">94844fce...4f47</span>
                     <button type="button" class="copy-btn" id="copy-escrow-id" data-copy="94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47" title="Copy full Escrow Lock ID" aria-label="Copy Escrow Lock ID">
                       <svg aria-hidden="true" class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="9" y="9" width="11" height="11" rx="2"></rect>
@@ -1526,7 +1540,7 @@
                 <div class="proof-row">
                   <span class="proof-key" id="proof-digest-label">Verified Digest SHA-256</span>
                   <div class="proof-val-wrap">
-                    <span class="proof-val is-valid truncate" id="proof-digest-val" title="68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff">68b52c74...1fd1fff</span>
+                    <span class="proof-val is-valid truncate" id="proof-digest-val" title="68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff">68b52c74...1fff</span>
                     <button type="button" class="copy-btn" id="copy-digest" data-copy="68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff" title="Copy full SHA-256 Digest" aria-label="Copy SHA-256 Digest">
                       <svg aria-hidden="true" class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="9" y="9" width="11" height="11" rx="2"></rect>
@@ -2197,7 +2211,7 @@ function setProofPanel({
   badge.textContent = badgeText;
 
   const lockEl = $("proof-lock-id");
-  lockEl.textContent = short(lockId, 8, 7);
+  lockEl.textContent = short(lockId, 8, 4);
   lockEl.title = lockId;
   $("copy-escrow-id").dataset.copy = lockId;
 
@@ -2237,7 +2251,7 @@ function setInitialValidState() {
     badgeMode: "valid",
     lockId: r.lockId,
     digestLabel: "Verified Digest SHA-256",
-    digestDisplay: short(r.receiptHash, 8, 7),
+    digestDisplay: short(r.receiptHash, 8, 4),
     digestCopy: r.receiptHash,
     digestMode: "valid",
     explorerUrl: `${EXPLORER}/tx/${TESTNET_TX.validSettle}`,
@@ -2562,10 +2576,8 @@ async function runStaticScenario(scenario) {
 
     setInitialValidState();
   } else {
-    let tamperedHash = "";
     if (scenario === "tampered") {
-      const res = await mutateOneByteDemo();
-      tamperedHash = res.computed;
+      await mutateOneByteDemo();
     }
 
     lockRow.status = "Withheld";
@@ -2616,10 +2628,7 @@ async function runStaticScenario(scenario) {
       badgeMode: "fault",
       lockId: TESTNET_TX.faultLockId,
       digestLabel: "Fault & Refund TX",
-      digestDisplay:
-        scenario === "tampered" && tamperedHash
-          ? `tampered · ${short(TESTNET_TX.faultRefund, 4, 4)}`
-          : `${faultInfo.shortReason} · ${short(TESTNET_TX.faultRefund, 4, 4)}`,
+      digestDisplay: short(TESTNET_TX.faultRefund, 8, 4),
       digestCopy: TESTNET_TX.faultRefund,
       digestMode: "fault",
       explorerUrl: `${EXPLORER}/tx/${TESTNET_TX.faultRefund}`,
@@ -2749,7 +2758,7 @@ function runLiveScenario(scenario) {
         badgeMode: simulated ? "fault" : "valid",
         lockId: finalLock,
         digestLabel: "Verified Digest SHA-256",
-        digestDisplay: short(pr.receiptHash || "", 8, 7),
+        digestDisplay: short(pr.receiptHash || "", 8, 4),
         digestCopy: pr.receiptHash || "",
         digestMode: "valid",
         explorerUrl: simulated ? BUNDLED_PROOF.contractUrl : `${EXPLORER}/tx/${pr.settleTx || TESTNET_TX.validSettle}`,
@@ -2787,7 +2796,7 @@ function runLiveScenario(scenario) {
         badgeMode: "fault",
         lockId: finalLock,
         digestLabel: "Fault & Refund TX",
-        digestDisplay: `${reason} · ${short(liveRefundTx || "local", 4, 4)}`,
+        digestDisplay: liveRefundTx ? short(liveRefundTx, 8, 4) : "local",
         digestCopy: liveRefundTx || finalLock,
         digestMode: "fault",
         explorerUrl: simulated ? BUNDLED_PROOF.contractUrl : `${EXPLORER}/tx/${liveRefundTx || TESTNET_TX.faultRefund}`,
