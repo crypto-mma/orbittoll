@@ -1,38 +1,36 @@
 <!DOCTYPE html>
-<html lang="en">
+<html class="dark" lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
-<title>OrbitToll: x402 HTTP AI Agent Payment Rail</title>
-<meta name="description" content="HTTP 402 escrow on Stellar Soroban settles valid responses and auto-refunds upstream faults 100%.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f131c'/%3E%3Ccircle cx='16' cy='16' r='11.5' fill='none' stroke='%234edea3' stroke-opacity='0.35' stroke-width='1.75'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%234edea3' stroke-width='1.75' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%234edea3'/%3E%3C/svg%3E">
+<title>OrbitToll: HTTP 402 Payment Escrow Console</title>
+<meta name="description" content="HTTP 402 escrow on Stellar Soroban settles valid responses in one ledger and auto-refunds upstream faults 100%.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B0E12'/%3E%3Ccircle cx='12' cy='12' r='8.5' fill='none' stroke='%234EDEA3' stroke-dasharray='16 6' stroke-width='1.5'/%3E%3Ccircle cx='12' cy='12' r='3.5' fill='none' stroke='%234EDEA3' stroke-width='1.5'/%3E%3Ccircle cx='19.5' cy='8.5' r='2' fill='%234EDEA3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: dark;
-    --canvas: #0b0f17;
-    --surface: #0f131c;
-    --surface-container-lowest: #0a0e16;
-    --surface-container-low: #181c24;
-    --surface-container: #1c2028;
-    --surface-container-high: #262a33;
-    --surface-variant: #31353e;
-    --outline-variant: #3c4a42;
-    --outline: #86948a;
-    --on-surface: #dfe2ee;
-    --on-surface-variant: #bbcabf;
-    --primary: #4edea3;
-    --primary-container: #10b981;
+    --surface-container-lowest: #0B0E12;
+    --surface: #111418;
+    --surface-container-low: #191C20;
+    --surface-container: #1D2024;
+    --surface-container-high: #272A2F;
+    --surface-variant: #32353A;
+    --outline-variant: #3C4A42;
+    --outline: #86948A;
+    --on-surface: #E1E2E8;
+    --on-surface-variant: #BBCABF;
+    --primary: #4EDEA3;
+    --primary-container: #10B981;
     --on-primary-fixed: #002113;
-    --secondary: #7bd0ff;
-    --secondary-bright: #38bdf8;
-    --tertiary: #ffb95f;
-    --tertiary-amber: #f59e0b;
-    --error: #ffb4ab;
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --secondary: #FFB95F;
+    --secondary-container: #EE9800;
+    --info: #7BD0FF;
+    --error: #FFB4AB;
+    --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --maxw: 1440px;
   }
@@ -42,7 +40,7 @@
     margin: 0;
     padding: 0;
     overflow-x: clip;
-    background: var(--surface);
+    background: var(--surface-container-lowest);
     color: var(--on-surface);
   }
   body {
@@ -51,21 +49,25 @@
     flex-direction: column;
     font-family: var(--font-sans);
     font-size: 14px;
-    line-height: 1.45;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
   ::selection {
-    background: rgba(78, 222, 163, 0.22);
-    color: var(--primary);
+    background: var(--primary-container);
+    color: var(--on-primary-fixed);
   }
-  a { color: var(--secondary); text-decoration: none; }
+  a { color: var(--primary); text-decoration: none; }
   a:hover { text-decoration: underline; }
   :focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
     border-radius: 6px;
   }
+  button { font-family: inherit; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+
   .mono { font-family: var(--font-mono); }
   .tnum { font-variant-numeric: tabular-nums; }
   .truncate {
@@ -74,19 +76,11 @@
     white-space: nowrap;
   }
   .wrap { overflow-wrap: anywhere; }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
+  .text-on-surface { color: var(--on-surface); }
+  .text-muted { color: var(--on-surface-variant); }
+  .text-primary { color: var(--primary); }
+  .text-secondary { color: var(--secondary); }
 
-  /* Icons */
   .ico {
     display: inline-block;
     width: 18px;
@@ -94,27 +88,41 @@
     flex: none;
     vertical-align: middle;
   }
-  .ico-sm { width: 15px; height: 15px; }
-  .ico-md { width: 20px; height: 20px; }
+  .ico-sm { width: 15px; height: 15px; flex: none; }
+  .ico-md { width: 20px; height: 20px; flex: none; }
+
+  @keyframes pulse-rail {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+  }
+  .rail-pulse {
+    animation: pulse-rail 2.2s ease-in-out infinite;
+  }
 
   /* Sticky Top Navigation Bar */
   .topbar {
     position: sticky;
     top: 0;
-    z-index: 40;
+    z-index: 50;
     width: 100%;
-    background: var(--surface-container);
+    background: var(--surface);
     border-bottom: 1px solid var(--outline-variant);
   }
   .topbar-inner {
     max-width: var(--maxw);
     margin: 0 auto;
     padding: 0 24px;
-    height: 64px;
+    height: 56px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    min-width: 0;
   }
   .brand-link {
     display: inline-flex;
@@ -126,42 +134,45 @@
   }
   .brand-link:hover { text-decoration: none; }
   .brand-logo {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     color: var(--primary);
-    transition: transform 0.3s ease;
+    flex: none;
+    transition: transform 0.25s ease;
   }
-  .brand-link:hover .brand-logo { transform: rotate(12deg); }
+  .brand-link:hover .brand-logo { transform: rotate(18deg); }
   .brand-wordmark {
-    font-size: 16px;
-    line-height: 24px;
+    font-family: var(--font-sans);
+    font-size: 18px;
+    line-height: 26px;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     color: var(--on-surface);
   }
 
-  /* Desktop Center Tabs */
+  /* Desktop Navigation Tabs */
   .nav-tabs {
     display: flex;
     align-items: center;
     gap: 28px;
+    height: 56px;
   }
   .nav-tab {
     appearance: none;
     border: 0;
     background: transparent;
     color: var(--on-surface-variant);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    line-height: 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 18px;
     font-weight: 500;
-    letter-spacing: 0.02em;
-    padding: 6px 10px;
-    border-radius: 6px;
+    letter-spacing: 0.01em;
+    padding: 4px 8px;
+    border-radius: 4px;
     border-bottom: 2px solid transparent;
     cursor: pointer;
-    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     white-space: nowrap;
+    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
   }
   .nav-tab:hover {
     color: var(--on-surface);
@@ -171,7 +182,7 @@
     color: var(--primary);
     border-bottom-color: var(--primary);
     border-radius: 0;
-    padding: 6px 2px 5px;
+    padding: 4px 0 4px;
     background: transparent;
   }
   .nav-tab.is-active:hover {
@@ -184,69 +195,43 @@
     appearance: none;
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     padding: 6px 12px;
-    border-radius: 9999px;
+    border-radius: 8px;
     background: var(--surface-container-low);
     border: 1px solid var(--outline-variant);
-    color: var(--on-surface-variant);
+    color: var(--on-surface);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 16px;
     font-weight: 500;
     letter-spacing: 0.02em;
     cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
     white-space: nowrap;
     flex: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
   }
   .status-pill:hover {
     border-color: var(--outline);
     background: var(--surface-container-high);
   }
-  .status-pill .contract-short {
-    color: var(--on-surface);
-  }
-  .status-pill-short { display: none; }
-  .pulse-wrap {
-    position: relative;
-    display: inline-flex;
-    width: 8px;
-    height: 8px;
-    flex: none;
-  }
-  .pulse-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 9999px;
-    background: var(--primary);
-    opacity: 0.72;
-    animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-  }
-  .pulse-dot {
-    position: relative;
-    display: inline-flex;
+  .status-dot {
     width: 8px;
     height: 8px;
     border-radius: 9999px;
     background: var(--primary-container);
+    flex: none;
   }
-  .status-pill.is-simulated .pulse-ring,
-  .status-pill.is-simulated .pulse-dot {
-    background: var(--tertiary);
+  .status-pill.is-simulated .status-dot {
+    background: var(--secondary);
   }
-  @keyframes ping {
-    75%, 100% {
-      transform: scale(2.1);
-      opacity: 0;
-    }
-  }
+  .status-pill-short { display: none; }
 
-  /* Mobile Sub-Bar Navigation */
+  /* Mobile Compact 3-Tab Sub-Bar */
   .mobile-tabs {
     display: none;
     border-top: 1px solid var(--outline-variant);
-    background: var(--surface-container-low);
+    background: var(--surface);
     padding: 0 12px;
   }
   .mobile-tabs-inner {
@@ -259,11 +244,11 @@
     border: 0;
     background: transparent;
     color: var(--on-surface-variant);
-    font-family: var(--font-sans);
-    font-size: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
     line-height: 16px;
     font-weight: 500;
-    padding: 10px 4px 8px;
+    padding: 9px 4px 7px;
     border-bottom: 2px solid transparent;
     cursor: pointer;
     text-align: center;
@@ -283,167 +268,587 @@
     width: 100%;
     max-width: var(--maxw);
     margin: 0 auto;
-    padding: 18px 24px 22px;
-  }
-  .tab-panel {
+    padding: 40px 24px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    justify-content: center;
+  }
+  .workspace.is-top {
+    justify-content: flex-start;
+    padding-top: 28px;
+    padding-bottom: 32px;
+  }
+  .tab-panel {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
   }
   .tab-panel[hidden] {
     display: none;
   }
 
-  /* 1. Centered Hero Section (Tab 1) */
-  .hero {
+  /* TAB 1: Asymmetric 2-Column Console (44% Left / 56% Right) */
+  .asymmetric-grid {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 32px;
+    width: 100%;
+  }
+  .hero-col {
+    flex: 0 0 44%;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 0;
+    justify-content: space-between;
+    padding: 8px 0;
+  }
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: flex-start;
     gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--primary);
+  }
+  .eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    margin-top: 5px;
+    border-radius: 9999px;
+    background: var(--primary-container);
+    flex: none;
   }
   .hero-title {
     margin: 0;
-    font-size: 32px;
-    line-height: 40px;
+    font-family: var(--font-sans);
+    font-size: 36px;
+    line-height: 44px;
     font-weight: 600;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
     color: var(--on-surface);
   }
   .hero-subtitle {
     margin: 0;
-    max-width: 640px;
+    max-width: 36rem;
+    font-family: var(--font-sans);
     font-size: 15px;
     line-height: 22px;
     font-weight: 400;
     color: var(--on-surface-variant);
   }
-  .hero-metric {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 16px;
-    letter-spacing: 0.02em;
-    color: var(--outline);
-  }
-  .hero-metric strong {
-    color: var(--primary);
-    font-weight: 600;
-  }
 
-  /* Primary Scenario CTA Buttons */
-  .cta-row {
+  /* Left Column Stacked CTAs + Fault Vector Row */
+  .hero-controls {
+    margin-top: 32px;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    padding-top: 4px;
+    flex-direction: column;
+    gap: 12px;
   }
-  .btn-primary-valid {
+  .btn-cta-valid {
+    width: 100%;
     appearance: none;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px 20px;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
     border-radius: 8px;
     border: 1px solid transparent;
     background: var(--primary-container);
     color: var(--on-primary-fixed);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    line-height: 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 18px;
     font-weight: 600;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     cursor: pointer;
+    text-align: left;
     transition: background 0.15s ease, transform 0.08s ease;
   }
-  .btn-primary-valid:hover:not(:disabled) {
+  .btn-cta-valid:hover:not(:disabled) {
     background: var(--primary);
   }
-  .btn-primary-fault {
+  .btn-cta-fault {
+    width: 100%;
     appearance: none;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px 20px;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
     border-radius: 8px;
-    background: var(--surface-container-low);
-    border: 1px solid rgba(255, 185, 95, 0.6);
-    color: var(--tertiary);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    border: 1px solid var(--secondary);
+    background: var(--surface-container-lowest);
+    color: var(--secondary);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
     cursor: pointer;
+    text-align: left;
     transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
   }
-  .btn-primary-fault:hover:not(:disabled) {
-    background: var(--surface-container-high);
-    border-color: var(--tertiary);
+  .btn-cta-fault:hover:not(:disabled) {
+    background: var(--surface-container);
   }
-  button:active:not(:disabled) { transform: translateY(1px); }
-  button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-  /* Subtle Secondary Fault Pills */
-  .fault-bar {
+  .fault-vector-block {
+    padding-top: 8px;
+  }
+  .fault-vector-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--on-surface-variant);
+    margin-bottom: 8px;
+  }
+  .fault-pills {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding-top: 2px;
+    gap: 8px;
   }
-  .fault-bar-label {
+  .fault-pill {
+    appearance: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--outline-variant);
+    background: var(--surface-container-low);
+    color: var(--on-surface-variant);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .fault-pill:hover:not(:disabled) {
+    color: var(--on-surface);
+    background: var(--surface-container);
+    border-color: var(--outline);
+  }
+  .fault-pill.is-selected {
+    border-color: var(--secondary);
+    background: rgba(255, 185, 95, 0.1);
+    color: var(--secondary);
+  }
+  .fault-pill.is-selected:hover:not(:disabled) {
+    background: rgba(255, 185, 95, 0.16);
+    color: var(--secondary);
+    border-color: var(--secondary);
+  }
+  .btn-reset-quiet {
+    appearance: none;
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--outline-variant);
+    background: transparent;
+    color: var(--on-surface-variant);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .btn-reset-quiet:hover:not(:disabled) {
+    color: var(--on-surface);
+    background: var(--surface-container);
+    border-color: var(--outline);
+  }
+
+  /* Right Column: Live Illuminated x402 Escrow Settlement Rail Console (56%) */
+  .console-col {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface-container-low);
+    border: 1px solid var(--outline-variant);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .console-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--outline-variant);
+  }
+  .console-title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .rail-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--primary-container);
+    flex: none;
+  }
+  .rail-dot.is-fault { background: var(--secondary); }
+  .rail-dot.is-running { background: var(--info); }
+  .console-kicker {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--outline);
-    margin-right: 4px;
-  }
-  .pill-btn {
-    appearance: none;
-    background: transparent;
-    border: 1px solid rgba(60, 74, 66, 0.85);
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
     color: var(--on-surface-variant);
+  }
+  .rail-status-chip {
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: var(--primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .rail-status-chip.is-fault {
+    background: rgba(255, 185, 95, 0.15);
+    border-color: rgba(255, 185, 95, 0.4);
+    color: var(--secondary);
+  }
+  .rail-status-chip.is-running {
+    background: rgba(123, 208, 255, 0.15);
+    border-color: rgba(123, 208, 255, 0.4);
+    color: var(--info);
+  }
+
+  /* 3-Node Illuminated Rail */
+  .rail-stage {
+    padding: 8px 0 4px;
+    position: relative;
+  }
+  .rail-nodes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .rail-node {
+    background: var(--surface-container-lowest);
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    border-radius: 8px;
+    padding: 14px;
+    min-width: 0;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .rail-node.is-fault {
+    border-color: rgba(255, 185, 95, 0.55);
+  }
+  .rail-node.is-running {
+    border-color: rgba(123, 208, 255, 0.55);
+  }
+  .rail-node-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .rail-node-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rail-node.is-fault .rail-node-title { color: var(--secondary); }
+  .rail-node.is-running .rail-node-title { color: var(--info); }
+  .rail-node-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--primary-container);
+    flex: none;
+  }
+  .rail-node.is-fault .rail-node-dot { background: var(--secondary); }
+  .rail-node.is-running .rail-node-dot { background: var(--info); }
+  .rail-node-sub {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--on-surface);
+  }
+  .rail-connectors {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 48px;
+    margin-top: 8px;
+    pointer-events: none;
+  }
+  .rail-connector-line {
+    height: 2px;
+    flex: 1;
+    border-radius: 9999px;
+    background: rgba(16, 185, 129, 0.55);
+    transition: background 0.2s ease;
+  }
+  .rail-connector-line.is-fault {
+    background: rgba(255, 185, 95, 0.55);
+  }
+  .rail-connector-line.is-running {
+    background: rgba(123, 208, 255, 0.55);
+  }
+  .rail-connector-gap {
+    width: 36px;
+    flex: none;
+  }
+
+  /* Lower 2-Column Sub-Cards inside Right Console */
+  .subcards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .subcard {
+    background: var(--surface-container-lowest);
+    border: 1px solid var(--outline-variant);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .subcard-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--outline-variant);
+  }
+  .subcard-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--on-surface-variant);
+  }
+  .trace-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    color: var(--primary);
+    white-space: nowrap;
+  }
+  .trace-badge.is-fault { color: var(--secondary); }
+  .trace-badge.is-running { color: var(--info); }
+  .trace-endpoint {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 17px;
+    font-weight: 500;
+    color: var(--on-surface);
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+  }
+  .trace-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--on-surface-variant);
+  }
+  .trace-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .trace-line-key {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .trace-line-val {
+    color: var(--on-surface);
+    flex: none;
+    white-space: nowrap;
+  }
+  .trace-line.is-valid { color: var(--primary); }
+  .trace-line.is-valid .trace-line-val { color: var(--primary); }
+  .trace-line.is-fault { color: var(--secondary); }
+  .trace-line.is-fault .trace-line-val { color: var(--secondary); }
+  .trace-line.is-running { color: var(--info); }
+  .trace-line.is-running .trace-line-val { color: var(--info); }
+
+  /* Proof Sub-Card */
+  .proof-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: var(--primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .proof-badge.is-fault {
+    background: rgba(255, 185, 95, 0.15);
+    border-color: rgba(255, 185, 95, 0.35);
+    color: var(--secondary);
+  }
+  .proof-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .proof-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+  .proof-key {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--on-surface-variant);
+    flex: none;
+  }
+  .proof-val-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+  }
+  .proof-val {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--on-surface);
+    min-width: 0;
+  }
+  .proof-val.is-valid { color: var(--primary); }
+  .proof-val.is-fault { color: var(--secondary); }
+  .proof-footer {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--outline-variant);
+    display: flex;
+    justify-content: flex-end;
+  }
+  .proof-explorer-link {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--primary);
+    white-space: nowrap;
+  }
+  .proof-explorer-link:hover { text-decoration: underline; }
+
+  .copy-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--on-surface-variant);
+    padding: 3px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .copy-btn:hover {
+    color: var(--on-surface);
+    background: var(--surface-container-high);
+  }
+  .copy-btn.is-copied {
+    color: var(--primary);
+  }
+
+  /* Bottom Telemetry Footer */
+  .telemetry-footer {
+    border-top: 1px solid var(--outline-variant);
+    background: var(--surface);
+    width: 100%;
+  }
+  .telemetry-footer-inner {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 10px 24px;
+    min-height: 40px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
     font-family: var(--font-mono);
     font-size: 11px;
     line-height: 16px;
     font-weight: 500;
-    padding: 4px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    letter-spacing: 0.04em;
+    color: var(--on-surface-variant);
   }
-  .pill-btn:hover:not(:disabled) {
-    color: var(--on-surface);
-    background: var(--surface-container-high);
-    border-color: var(--outline);
-  }
-  .pill-btn.is-selected {
-    color: var(--tertiary);
-    border-color: rgba(255, 185, 95, 0.55);
-    background: rgba(255, 185, 95, 0.1);
-  }
-  .pill-btn-quiet {
-    color: var(--outline);
-    border-color: rgba(60, 74, 66, 0.55);
+  .footer-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 24px;
   }
 
-  /* Obsidian Card Surface */
+  /* Shared Obsidian Cards & Layouts for Tab 2 (Receipt Ledger) & Tab 3 (Soroban Contract) */
   .card {
-    background: var(--surface-container);
+    background: var(--surface-container-low);
     border: 1px solid var(--outline-variant);
     border-radius: 12px;
-    padding: 16px 22px;
+    padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 13px;
+    gap: 14px;
     min-width: 0;
   }
   .card-header {
@@ -451,8 +856,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 11px;
+    gap: 10px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--outline-variant);
   }
   .card-title-group {
@@ -463,6 +868,7 @@
   }
   .card-title {
     margin: 0;
+    font-family: var(--font-sans);
     font-size: 16px;
     line-height: 24px;
     font-weight: 600;
@@ -477,149 +883,6 @@
     letter-spacing: 0.02em;
     color: var(--on-surface-variant);
   }
-  .icon-cyan { color: var(--secondary); }
-  .icon-emerald { color: var(--primary); }
-  .icon-amber { color: var(--tertiary); }
-  .icon-muted { color: var(--on-surface-variant); }
-
-  /* Outcome Badge */
-  .outcome-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 16px;
-    border-radius: 9999px;
-    border: 1px solid rgba(78, 222, 163, 0.4);
-    background: rgba(16, 185, 129, 0.15);
-    transition: background 0.2s ease, border-color 0.2s ease;
-  }
-  .outcome-badge.is-fault {
-    border-color: rgba(255, 185, 95, 0.45);
-    background: rgba(255, 185, 95, 0.14);
-  }
-  .outcome-badge.is-running {
-    border-color: rgba(123, 208, 255, 0.45);
-    background: rgba(123, 208, 255, 0.14);
-  }
-  .outcome-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 9999px;
-    background: var(--primary-container);
-    flex: none;
-  }
-  .outcome-badge.is-fault .outcome-dot { background: var(--tertiary); }
-  .outcome-badge.is-running .outcome-dot { background: var(--secondary); }
-  .outcome-text {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 18px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--primary);
-  }
-  .outcome-badge.is-fault .outcome-text { color: var(--tertiary); }
-  .outcome-badge.is-running .outcome-text { color: var(--secondary); }
-
-  /* 3-Step Escrow Rail Diagram */
-  .rail-wrap {
-    position: relative;
-    padding: 6px 6px 4px;
-  }
-  .rail-track {
-    position: absolute;
-    top: 40px;
-    left: 16%;
-    right: 16%;
-    height: 2px;
-    background: var(--surface-variant);
-    z-index: 0;
-  }
-  .rail-progress {
-    height: 100%;
-    width: 100%;
-    background: linear-gradient(90deg, var(--secondary), var(--primary), var(--primary-container));
-    transition: background 0.35s ease, width 0.35s ease;
-  }
-  .rail-progress.is-fault {
-    background: linear-gradient(90deg, var(--secondary), var(--tertiary), var(--tertiary-amber));
-  }
-  .rail-progress.is-running {
-    width: 55%;
-    background: linear-gradient(90deg, var(--secondary), var(--secondary-bright));
-  }
-  .rail-steps {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
-  }
-  .step-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 10px;
-    background: var(--surface-container-low);
-    border: 1px solid var(--outline-variant);
-    border-radius: 8px;
-    padding: 14px 16px;
-    min-width: 0;
-  }
-  .step-node {
-    width: 40px;
-    height: 40px;
-    border-radius: 9999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
-  }
-  .step-node.tone-cyan {
-    background: rgba(123, 208, 255, 0.15);
-    border: 1px solid var(--secondary);
-    color: var(--secondary);
-    box-shadow: 0 0 16px rgba(123, 208, 255, 0.25);
-  }
-  .step-node.tone-emerald {
-    background: rgba(78, 222, 163, 0.15);
-    border: 1px solid var(--primary);
-    color: var(--primary);
-    box-shadow: 0 0 16px rgba(78, 222, 163, 0.25);
-  }
-  .step-node.tone-amber {
-    background: rgba(255, 185, 95, 0.15);
-    border: 1px solid var(--tertiary);
-    color: var(--tertiary);
-    box-shadow: 0 0 16px rgba(255, 185, 95, 0.25);
-  }
-  .step-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  }
-  .step-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 16px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  .step-label.tone-cyan { color: var(--secondary); }
-  .step-label.tone-emerald { color: var(--primary); }
-  .step-label.tone-amber { color: var(--tertiary); }
-  .step-desc {
-    margin: 0;
-    font-size: 14px;
-    line-height: 20px;
-    font-weight: 500;
-    color: var(--on-surface);
-  }
-
-  /* 2-Column Grids */
   .grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -632,116 +895,30 @@
   }
   .col-7 { grid-column: span 7; }
   .col-5 { grid-column: span 5; }
-  .col-6 { grid-column: span 6; }
 
-  /* HTTP 402 Flow Pills */
-  .flow-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 12px;
-    border-radius: 8px;
-    background: var(--surface-container-lowest);
-    border: 1px solid var(--outline-variant);
-  }
-  .flow-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: 4px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 16px;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-  }
-  .flow-pill.cyan { background: rgba(123, 208, 255, 0.15); color: var(--secondary); }
-  .flow-pill.neutral { background: var(--surface-container-high); color: var(--on-surface); }
-  .flow-pill.emerald { background: rgba(78, 222, 163, 0.15); color: var(--primary); }
-  .flow-pill.amber { background: rgba(255, 185, 95, 0.15); color: var(--tertiary); }
-  .flow-arrow {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--on-surface-variant);
-  }
-
-  /* Trace Rows */
-  .trace-list {
-    display: flex;
-    flex-direction: column;
-  }
-  .trace-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 8px;
-    border-bottom: 1px solid var(--outline-variant);
-    border-radius: 4px;
-    transition: background 0.15s ease;
-    min-width: 0;
-  }
-  .trace-row:last-child { border-bottom: 0; }
-  .trace-row:hover { background: rgba(38, 42, 51, 0.5); }
-  .trace-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-  .trace-code {
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 16px;
-    font-weight: 500;
-    flex: none;
-  }
-  .trace-code.cyan { background: rgba(123, 208, 255, 0.15); color: var(--secondary); }
-  .trace-code.emerald { background: rgba(78, 222, 163, 0.15); color: var(--primary); }
-  .trace-code.amber { background: rgba(255, 185, 95, 0.15); color: var(--tertiary); }
-  .trace-msg {
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    line-height: 18px;
-    color: var(--on-surface);
-    min-width: 0;
-  }
-  .trace-meta {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 16px;
-    color: var(--on-surface-variant);
-    flex: none;
-    white-space: nowrap;
-  }
-
-  /* Proof Card Key-Value Rows */
   .explorer-btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 12px;
-    border-radius: 6px;
-    background: var(--surface-container-low);
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--surface-container-lowest);
     border: 1px solid var(--outline-variant);
-    color: var(--on-surface);
-    font-family: var(--font-sans);
+    color: var(--primary);
+    font-family: var(--font-mono);
     font-size: 12px;
     line-height: 16px;
     font-weight: 500;
-    letter-spacing: 0.02em;
     text-decoration: none;
-    transition: background 0.15s ease, border-color 0.15s ease;
     white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
   }
   .explorer-btn:hover {
-    background: var(--surface-container-high);
+    background: var(--surface-container);
     border-color: var(--outline);
     text-decoration: none;
   }
+
   .kv-list {
     display: flex;
     flex-direction: column;
@@ -751,7 +928,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    padding: 8px 0;
+    padding: 9px 0;
     border-bottom: 1px solid var(--outline-variant);
     min-width: 0;
   }
@@ -772,13 +949,13 @@
   }
   .kv-val {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 18px;
     color: var(--on-surface);
     min-width: 0;
   }
   .kv-val.emerald { color: var(--primary); }
-  .kv-val.amber { color: var(--tertiary); }
+  .kv-val.amber { color: var(--secondary); }
   .kv-badge {
     display: inline-flex;
     align-items: center;
@@ -790,37 +967,18 @@
     font-weight: 500;
     text-align: right;
   }
-  .kv-badge.amber {
-    background: rgba(255, 185, 95, 0.12);
-    color: var(--tertiary);
-  }
   .kv-badge.emerald {
-    background: rgba(78, 222, 163, 0.12);
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.35);
     color: var(--primary);
   }
-  .copy-btn {
-    appearance: none;
-    border: 0;
-    background: transparent;
-    color: var(--on-surface-variant);
-    padding: 4px;
-    border-radius: 4px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    transition: color 0.15s ease, background 0.15s ease;
-  }
-  .copy-btn:hover {
-    color: var(--on-surface);
-    background: var(--surface-container-high);
-  }
-  .copy-btn.is-copied {
-    color: var(--primary);
+  .kv-badge.amber {
+    background: rgba(255, 185, 95, 0.15);
+    border: 1px solid rgba(255, 185, 95, 0.35);
+    color: var(--secondary);
   }
 
-  /* Tab 2 & Tab 3 Tables */
+  /* Tables */
   .table-scroll {
     width: 100%;
     overflow-x: auto;
@@ -843,15 +1001,15 @@
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--outline);
+    color: var(--on-surface-variant);
     white-space: nowrap;
   }
   .data-table tbody tr:last-child td { border-bottom: 0; }
-  .data-table tbody tr:hover td { background: rgba(38, 42, 51, 0.4); }
+  .data-table tbody tr:hover td { background: rgba(39, 42, 47, 0.45); }
   .cell-sub {
     display: block;
     font-size: 11px;
-    color: var(--outline);
+    color: var(--on-surface-variant);
     margin-top: 2px;
   }
   .state-pill {
@@ -864,9 +1022,9 @@
     font-weight: 600;
     white-space: nowrap;
   }
-  .state-pill.Settled { background: rgba(78, 222, 163, 0.15); color: var(--primary); }
-  .state-pill.Refunded { background: rgba(255, 185, 95, 0.15); color: var(--tertiary); }
-  .state-pill.Locked { background: rgba(123, 208, 255, 0.15); color: var(--secondary); }
+  .state-pill.Settled { background: rgba(16, 185, 129, 0.15); color: var(--primary); }
+  .state-pill.Refunded { background: rgba(255, 185, 95, 0.15); color: var(--secondary); }
+  .state-pill.Locked { background: rgba(123, 208, 255, 0.15); color: var(--info); }
   .state-pill.Withheld,
   .state-pill.Quarantined { background: rgba(255, 180, 171, 0.15); color: var(--error); }
   .source-tag {
@@ -882,16 +1040,16 @@
   }
   .source-tag.is-sim {
     background: rgba(255, 185, 95, 0.14);
-    color: var(--tertiary);
+    color: var(--secondary);
   }
   .source-tag.is-testnet {
-    background: rgba(78, 222, 163, 0.12);
+    background: rgba(16, 185, 129, 0.14);
     color: var(--primary);
   }
 
-  /* Budget Bar */
+  /* Agent Budget Meter */
   .budget-box {
-    background: var(--surface-container-low);
+    background: var(--surface-container-lowest);
     border: 1px solid var(--outline-variant);
     border-radius: 8px;
     padding: 14px 16px;
@@ -915,7 +1073,7 @@
     min-width: 120px;
     height: 8px;
     border-radius: 9999px;
-    background: var(--surface-container-lowest);
+    background: var(--surface-container);
     border: 1px solid var(--outline-variant);
     overflow: hidden;
     display: flex;
@@ -930,13 +1088,13 @@
   }
   .budget-stats strong { color: var(--on-surface); font-weight: 600; }
 
-  /* Audit Log Terminal (Tab 2) */
+  /* Audit Log Stream */
   .audit-log {
     background: var(--surface-container-lowest);
     border: 1px solid var(--outline-variant);
     border-radius: 8px;
     padding: 12px 14px;
-    max-height: 210px;
+    max-height: 220px;
     overflow: auto;
     font-family: var(--font-mono);
     font-size: 11.5px;
@@ -944,17 +1102,17 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .audit-row { margin-bottom: 2px; color: var(--on-surface-variant); }
-  .audit-step { color: var(--secondary); font-weight: 600; }
+  .audit-row { margin-bottom: 3px; color: var(--on-surface-variant); }
+  .audit-step { color: var(--info); font-weight: 600; }
   .audit-row.ok { color: var(--primary); }
-  .audit-row.bad { color: var(--tertiary); }
+  .audit-row.bad { color: var(--secondary); }
 
-  /* WebCrypto SHA-256 Verifier (Tab 2) */
+  /* WebCrypto SHA-256 Verifier */
   .verdict-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
   .verdict-pill {
     display: inline-flex;
@@ -962,18 +1120,18 @@
     padding: 5px 14px;
     border-radius: 6px;
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.04em;
     border: 1px solid currentColor;
   }
   .verdict-pill.ok {
     color: var(--primary);
-    background: rgba(78, 222, 163, 0.14);
+    background: rgba(16, 185, 129, 0.15);
   }
   .verdict-pill.bad {
-    color: var(--tertiary);
-    background: rgba(255, 185, 95, 0.14);
+    color: var(--secondary);
+    background: rgba(255, 185, 95, 0.15);
   }
   .hint-banner {
     margin: 0;
@@ -984,7 +1142,7 @@
     font-size: 12px;
     color: var(--on-surface-variant);
   }
-  .hint-banner.local { border-left-color: var(--tertiary); }
+  .hint-banner.local { border-left-color: var(--secondary); }
   .hint-banner.tampered { border-left-color: var(--error); color: var(--on-surface); }
   .field-label {
     display: block;
@@ -1014,8 +1172,8 @@
   .computed-line {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--outline);
-    margin-top: 4px;
+    color: var(--on-surface-variant);
+    margin-top: 6px;
   }
   .formula-details {
     font-size: 12px;
@@ -1056,7 +1214,7 @@
     overflow: hidden;
   }
   .bench-fill { height: 100%; border-radius: 9999px; }
-  .bench-fill.bad { width: 100%; background: var(--tertiary); }
+  .bench-fill.bad { width: 100%; background: var(--secondary); }
   .bench-fill.ok { width: 4%; min-width: 6px; background: var(--primary); }
   .bench-caption {
     margin: 0;
@@ -1070,7 +1228,7 @@
     gap: 10px;
   }
   .adv-item {
-    background: var(--surface-container-low);
+    background: var(--surface-container-lowest);
     border: 1px solid var(--outline-variant);
     border-radius: 8px;
     padding: 10px 12px;
@@ -1090,57 +1248,81 @@
   }
 
   /* Responsive Breakpoints */
-  @media (max-width: 1024px) {
-    .grid-2 { grid-template-columns: minmax(0, 1fr); }
-    .grid-12 { grid-template-columns: minmax(0, 1fr); }
-    .col-7, .col-5, .col-6 { grid-column: span 1; }
+  @media (max-width: 1023px) {
+    .workspace {
+      justify-content: flex-start;
+      padding: 24px 20px;
+    }
+    .asymmetric-grid {
+      flex-direction: column;
+      gap: 24px;
+    }
+    .hero-col {
+      flex: none;
+      width: 100%;
+      padding: 0;
+    }
+    .grid-2,
+    .grid-12 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .col-7, .col-5 {
+      grid-column: span 1;
+    }
   }
+
   @media (max-width: 767px) {
     .topbar-inner {
-      height: 54px;
       padding: 0 14px;
       gap: 10px;
     }
+    .topbar-left { gap: 12px; }
     .nav-tabs { display: none; }
     .mobile-tabs { display: block; }
-    .status-pill { padding: 5px 10px; font-size: 10.5px; }
+    .status-pill {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
     .status-pill-full { display: none; }
     .status-pill-short { display: inline; }
-    .workspace { padding: 18px 14px 28px; }
-    .tab-panel { gap: 16px; }
-    .hero { gap: 10px; }
-    .hero-title { font-size: 24px; line-height: 31px; }
-    .hero-subtitle { font-size: 13.5px; line-height: 20px; }
-    .cta-row {
-      width: 100%;
-      flex-direction: column;
+    .workspace {
+      padding: 20px 14px 24px;
+    }
+    .hero-copy { gap: 14px; }
+    .hero-title {
+      font-size: 28px;
+      line-height: 36px;
+    }
+    .hero-subtitle {
+      font-size: 14px;
+      line-height: 21px;
+    }
+    .hero-controls { margin-top: 22px; }
+    .btn-cta-valid,
+    .btn-cta-fault {
+      min-height: 44px;
+      font-size: 12px;
+      padding: 11px 14px;
+    }
+    .console-col {
+      padding: 16px 14px;
+      gap: 16px;
+    }
+    .rail-nodes {
+      grid-template-columns: minmax(0, 1fr);
       gap: 10px;
     }
-    .btn-primary-valid,
-    .btn-primary-fault {
-      width: 100%;
-      min-height: 44px;
-      padding: 10px 14px;
-    }
-    .card { padding: 16px 14px; gap: 14px; }
-    .card-header { padding-bottom: 12px; gap: 8px; }
-    .outcome-badge { padding: 5px 12px; }
-    .outcome-text { font-size: 11.5px; }
-    .rail-wrap { padding: 4px 0; }
-    .rail-track { display: none; }
-    .rail-steps {
+    .rail-connectors { display: none; }
+    .subcards-grid {
       grid-template-columns: minmax(0, 1fr);
       gap: 12px;
     }
-    .step-card { padding: 14px 12px; }
-    .trace-row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      padding: 10px 4px;
+    .subcard { padding: 14px; }
+    .proof-row {
+      flex-wrap: wrap;
+      gap: 4px 10px;
     }
-    .trace-left { width: 100%; }
-    .trace-msg { font-size: 12px; }
+    .proof-val-wrap { margin-left: auto; }
     .kv-row {
       flex-wrap: wrap;
       gap: 6px;
@@ -1153,6 +1335,11 @@
     .adv-grid {
       grid-template-columns: minmax(0, 1fr);
     }
+    .telemetry-footer-inner {
+      padding: 10px 14px;
+      gap: 6px 16px;
+    }
+    .footer-left { gap: 4px 16px; }
   }
 </style>
 </head>
@@ -1160,32 +1347,31 @@
 <!-- Sticky Top Navigation Bar -->
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand-link" href="#rail" id="brand-home">
-      <svg aria-hidden="true" class="brand-logo" fill="none" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="16" cy="16" r="12.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.75"></circle>
-        <ellipse cx="16" cy="16" rx="13" ry="5.5" stroke="currentColor" stroke-width="1.75" transform="rotate(-24 16 16)"></ellipse>
-        <circle cx="16" cy="16" fill="currentColor" r="4.5"></circle>
-      </svg>
-      <span class="brand-wordmark">OrbitToll</span>
-    </a>
+    <div class="topbar-left">
+      <a class="brand-link" href="#rail" id="brand-home">
+        <svg aria-hidden="true" class="brand-logo" width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-dasharray="16 6" stroke-width="1.5"></circle>
+          <circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.5"></circle>
+          <circle cx="19.5" cy="8.5" r="2" fill="currentColor"></circle>
+        </svg>
+        <span class="brand-wordmark">OrbitToll</span>
+      </a>
 
-    <nav aria-label="Primary Navigation" class="nav-tabs" role="tablist">
-      <button type="button" role="tab" class="nav-tab is-active" data-tab="rail" aria-selected="true" aria-controls="panel-rail" id="tab-rail">Live Escrow Rail</button>
-      <button type="button" role="tab" class="nav-tab" data-tab="ledger" aria-selected="false" aria-controls="panel-ledger" id="tab-ledger">Receipt Ledger</button>
-      <button type="button" role="tab" class="nav-tab" data-tab="contract" aria-selected="false" aria-controls="panel-contract" id="tab-contract">Soroban Contract</button>
-    </nav>
+      <nav aria-label="Primary Navigation" class="nav-tabs" role="tablist">
+        <button type="button" role="tab" class="nav-tab is-active" data-tab="rail" aria-selected="true" aria-controls="panel-rail" id="tab-rail">Live Escrow Rail</button>
+        <button type="button" role="tab" class="nav-tab" data-tab="ledger" aria-selected="false" aria-controls="panel-ledger" id="tab-ledger">Receipt Ledger</button>
+        <button type="button" role="tab" class="nav-tab" data-tab="contract" aria-selected="false" aria-controls="panel-contract" id="tab-contract">Soroban Contract</button>
+      </nav>
+    </div>
 
-    <button type="button" class="status-pill" id="backend-pill" title="Confirmed Testnet Replay · Click to view Soroban Contract">
-      <span class="pulse-wrap" aria-hidden="true">
-        <span class="pulse-ring"></span>
-        <span class="pulse-dot"></span>
-      </span>
-      <span class="status-pill-full" id="backend-pill-full">Stellar Testnet · Contract <span class="contract-short">CBYO...FS37</span></span>
-      <span class="status-pill-short" id="backend-pill-short">Testnet · <span class="contract-short">CBYO...FS37</span></span>
+    <button type="button" class="status-pill" id="backend-pill" title="Stellar Testnet Contract CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37 · Click to inspect">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span class="status-pill-full" id="backend-pill-full">Stellar Testnet · CBYO...FS37</span>
+      <span class="status-pill-short" id="backend-pill-short">Testnet · CBYO...FS37</span>
     </button>
   </div>
 
-  <!-- Mobile 3-Tab Navigation Bar -->
+  <!-- Mobile Compact 3-Tab Strip -->
   <nav aria-label="Mobile Navigation" class="mobile-tabs">
     <div class="mobile-tabs-inner" role="tablist">
       <button type="button" role="tab" class="mobile-tab is-active" data-tab="rail" aria-selected="true" aria-controls="panel-rail">Live Escrow Rail</button>
@@ -1196,240 +1382,169 @@
 </header>
 
 <!-- Main Console Workspace -->
-<main class="workspace">
-  <!-- TAB 1: Live Escrow Rail -->
+<main class="workspace" id="workspace">
+  <!-- TAB 1: Live Escrow Rail (Asymmetric 2-Column Obsidian Console) -->
   <div id="panel-rail" class="tab-panel" role="tabpanel" aria-labelledby="tab-rail">
-    <!-- 1. Centered Hero Section -->
-    <section class="hero" aria-label="Escrow overview and scenario controls">
-      <h1 class="hero-title">Agents Pay Only for Verified Answers</h1>
-      <p class="hero-subtitle">
-        HTTP 402 escrow on Stellar Soroban settles valid responses and auto-refunds upstream faults 100%.
-      </p>
-      <p class="hero-metric">
-        <strong>0.0%</strong> unrecovered spend on faults vs 100.0% in x402 exact (n=30) · 4/4 attacks rejected on Testnet
-      </p>
-
-      <!-- 2 Primary Scenario CTA Buttons -->
-      <div class="cta-row">
-        <button type="button" class="btn-primary-valid" id="btn-valid" data-scenario="happy">
-          <svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9.5"></circle>
-            <path d="M8.5 12.2l2.3 2.3 4.8-5"></path>
-          </svg>
-          <span>Run Valid API Call (Settle 0.10 XLM)</span>
-        </button>
-        <button type="button" class="btn-primary-fault" id="btn-fault" data-scenario="500">
-          <svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-            <path d="M3 3v5h5"></path>
-          </svg>
-          <span>Simulate Upstream Fault (100% Auto-Refund)</span>
-        </button>
-      </div>
-
-      <!-- Subtle Fault Scenario Pills -->
-      <div class="fault-bar" aria-label="Additional fault scenarios">
-        <span class="fault-bar-label">Faults:</span>
-        <button type="button" class="pill-btn" data-scenario="500">HTTP 500</button>
-        <button type="button" class="pill-btn" data-scenario="corrupt_schema">Corrupt schema</button>
-        <button type="button" class="pill-btn" data-scenario="timeout">Timeout</button>
-        <button type="button" class="pill-btn" data-scenario="tampered">Tampered body</button>
-        <button type="button" class="pill-btn pill-btn-quiet" id="reset">Reset</button>
-      </div>
-    </section>
-
-    <!-- 2. Center Showcase Card: x402 Escrow Settlement Rail -->
-    <section class="card" aria-label="x402 Escrow Settlement Rail">
-      <div class="card-header">
-        <div class="card-title-group">
-          <svg aria-hidden="true" class="ico-md icon-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="2.7"></circle>
-            <circle cx="12" cy="4.5" r="1.8"></circle>
-            <circle cx="5.2" cy="17.2" r="1.8"></circle>
-            <circle cx="18.8" cy="17.2" r="1.8"></circle>
-            <path d="M12 6.3v3"></path>
-            <path d="M9.6 13.5l-2.9 2.4"></path>
-            <path d="M14.4 13.5l2.9 2.4"></path>
-          </svg>
-          <h2 class="card-title">x402 Escrow Settlement Rail</h2>
-        </div>
-
-        <div class="outcome-badge" id="outcome-badge" role="status" aria-live="polite">
-          <span class="outcome-dot" id="outcome-dot"></span>
-          <span class="outcome-text tnum" id="outcome-text">SETTLED · 0.10 XLM · Ledger 6179690</span>
-        </div>
-      </div>
-
-      <!-- Horizontal 3-Step Escrow Rail Diagram -->
-      <div class="rail-wrap">
-        <div class="rail-track" aria-hidden="true">
-          <div class="rail-progress" id="rail-progress"></div>
-        </div>
-        <div class="rail-steps">
-          <!-- Step 1: Lock -->
-          <div class="step-card">
-            <div class="step-node tone-cyan" id="step1-node">
-              <svg aria-hidden="true" class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="5" y="11" width="14" height="9.5" rx="2"></rect>
-                <path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path>
-              </svg>
-            </div>
-            <div class="step-copy">
-              <span class="step-label tone-cyan" id="step1-label">Step 01 · Escrow Lock</span>
-              <p class="step-desc" id="step1-desc">Lock 0.10 XLM · Soroban ReceiptEscrow</p>
-            </div>
+    <div class="asymmetric-grid">
+      <!-- Left Column (44%): Proof Eyebrow, Display H1, Subtitle, Stacked CTAs, Fault Vector Selector -->
+      <section class="hero-col" aria-label="Escrow overview and scenario controls">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>0.0% unrecovered spend on faults · 4/4 attacks rejected on Testnet</span>
           </div>
-
-          <!-- Step 2: Cryptographic Check -->
-          <div class="step-card">
-            <div class="step-node tone-emerald" id="step2-node">
-              <svg aria-hidden="true" class="ico-md" id="step2-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2.8l2.2 1.8 2.8-.2 1.1 2.6 2.5 1.3-.3 2.8L22 13.3l-1.7 2.2.3 2.8-2.5 1.3-1.1 2.6-2.8-.2L12 23.8l-2.2-1.8-2.8.2-1.1-2.6-2.5-1.3.3-2.8L2 13.3l1.7-2.2-.3-2.8 2.5-1.3L7 4.4l2.8.2L12 2.8z"></path>
-                <path d="M9 12.6l2 2 4.2-4.2"></path>
-              </svg>
-            </div>
-            <div class="step-copy">
-              <span class="step-label tone-emerald" id="step2-label">Step 02 · Cryptographic Check</span>
-              <p class="step-desc" id="step2-desc">Verify Response · SHA-256 Digest Match</p>
-            </div>
-          </div>
-
-          <!-- Step 3: Finality -->
-          <div class="step-card">
-            <div class="step-node tone-emerald" id="step3-node">
-              <svg aria-hidden="true" class="ico-md" id="step3-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M13 2L4.5 13.2h6.3L9.8 22l9.7-11.8h-6.4L13 2z"></path>
-              </svg>
-            </div>
-            <div class="step-copy">
-              <span class="step-label tone-emerald" id="step3-label">Step 03 · Finality</span>
-              <p class="step-desc" id="step3-desc">Instant Outcome · Settled 0.10 XLM to Provider</p>
-            </div>
-          </div>
+          <h1 class="hero-title">Agents Pay Only for Verified Answers</h1>
+          <p class="hero-subtitle">
+            HTTP 402 escrow on Stellar Soroban settles valid responses in one ledger and auto-refunds upstream faults 100%.
+          </p>
         </div>
-      </div>
-    </section>
 
-    <!-- 3. Bottom 2-Column Grid -->
-    <section class="grid-2" aria-label="HTTP 402 trace and on-chain receipt proof">
-      <!-- Left Card: Live HTTP 402 & Escrow Trace -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title-group">
-            <svg aria-hidden="true" class="ico-md icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect>
-              <path d="M7.5 9.5l3 2.5-3 2.5"></path>
-              <path d="M12.5 14.5h4"></path>
+        <div class="hero-controls">
+          <button type="button" class="btn-cta-valid" id="btn-valid-call">
+            <span>Run Valid API Call (Settle 0.10 XLM)</span>
+            <svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"></path>
+              <path d="M13 6l6 6-6 6"></path>
             </svg>
-            <h2 class="card-title">Live HTTP 402 &amp; Escrow Trace</h2>
-          </div>
-          <span class="card-tag">x402/1.0</span>
-        </div>
+          </button>
 
-        <!-- Structured Request/Response Flow Pills -->
-        <div class="flow-bar">
-          <span class="flow-pill cyan">402 Payment Required</span>
-          <span class="flow-arrow">-&gt;</span>
-          <span class="flow-pill neutral">X-Payment-Proof</span>
-          <span class="flow-arrow">-&gt;</span>
-          <span class="flow-pill emerald" id="flow-final-pill">200 OK Verified</span>
-        </div>
-
-        <!-- Concise HTTP Trace Rows -->
-        <div class="trace-list" id="trace-rows">
-          <div class="trace-row">
-            <div class="trace-left">
-              <span class="trace-code cyan">402</span>
-              <span class="trace-msg truncate" id="trace-r1-text">GET /v1/quote?pair=XLM-USDC</span>
-            </div>
-            <span class="trace-meta tnum" id="trace-r1-meta">0.10 XLM quote</span>
-          </div>
-          <div class="trace-row">
-            <div class="trace-left">
-              <span class="trace-code cyan">LOCK</span>
-              <span class="trace-msg truncate" id="trace-r2-text">X-Payment-Proof: 1,000,000 stroops (0.10 XLM)</span>
-            </div>
-            <span class="trace-meta tnum" id="trace-r2-meta">Ledger 6179689</span>
-          </div>
-          <div class="trace-row">
-            <div class="trace-left">
-              <span class="trace-code emerald" id="trace-r3-badge">200 OK</span>
-              <span class="trace-msg truncate" id="trace-r3-text">SHA-256 Digest Verified · Escrow Settled</span>
-            </div>
-            <span class="trace-meta tnum" id="trace-r3-meta">Ledger 6179690</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Card: On-Chain Soroban Receipt Proof -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title-group">
-            <svg aria-hidden="true" class="ico-md icon-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5V3z"></path>
-              <path d="M9 8h6"></path>
-              <path d="M9 12h6"></path>
-              <path d="M9 16h4"></path>
+          <button type="button" class="btn-cta-fault" id="btn-fault-call">
+            <span>Simulate Upstream Fault (100% Auto-Refund)</span>
+            <svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
             </svg>
-            <h2 class="card-title">On-Chain Soroban Receipt Proof</h2>
-          </div>
-          <a class="explorer-btn" id="proof-explorer-link" href="https://stellar.expert/explorer/testnet/tx/07b9cc6db35b86865ac86d2d288e82b59ce9187435e46d3bb3496b9cade7e828" target="_blank" rel="noopener noreferrer">
-            <span id="proof-explorer-label">View on Stellar Expert ↗</span>
-          </a>
-        </div>
+          </button>
 
-        <div class="kv-list">
-          <div class="kv-row">
-            <span class="kv-key">Escrow Lock ID</span>
-            <div class="kv-val-group">
-              <span class="kv-val truncate" id="proof-escrow-id" title="94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47">94844fce3bb1...e334f47</span>
-              <button type="button" class="copy-btn" id="copy-escrow-id" data-copy="94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47" title="Copy full Escrow Lock ID" aria-label="Copy Escrow Lock ID">
-                <svg aria-hidden="true" class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="9" y="9" width="11" height="11" rx="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-              </button>
+          <div class="fault-vector-block">
+            <div class="fault-vector-label">FAULT VECTOR</div>
+            <div class="fault-pills" id="fault-pills" role="group" aria-label="Select fault vector">
+              <button type="button" class="fault-pill is-selected" data-fault="500" aria-pressed="true">HTTP 500</button>
+              <button type="button" class="fault-pill" data-fault="corrupt_schema" aria-pressed="false">Corrupt schema</button>
+              <button type="button" class="fault-pill" data-fault="timeout" aria-pressed="false">Timeout</button>
+              <button type="button" class="fault-pill" data-fault="tampered" aria-pressed="false">Tampered body</button>
+              <button type="button" class="btn-reset-quiet" id="reset">Reset</button>
             </div>
-          </div>
-
-          <div class="kv-row">
-            <span class="kv-key">Provider Address</span>
-            <div class="kv-val-group">
-              <span class="kv-val truncate" id="proof-provider" title="GDDE43TV2LI7E4W4ZP4CO6KXWXIMJTSA53HU2S3KKHMGFZLARTEWQPUD">GDDE43TV...QPUD</span>
-              <button type="button" class="copy-btn" id="copy-provider" data-copy="GDDE43TV2LI7E4W4ZP4CO6KXWXIMJTSA53HU2S3KKHMGFZLARTEWQPUD" title="Copy full Provider Address" aria-label="Copy Provider Address">
-                <svg aria-hidden="true" class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="9" y="9" width="11" height="11" rx="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="kv-row">
-            <span class="kv-key">Refund Rule</span>
-            <span class="kv-badge amber">100% Auto-Refund on 5xx / Schema / Tamper</span>
-          </div>
-
-          <div class="kv-row">
-            <span class="kv-key">Verified Digest (SHA-256)</span>
-            <div class="kv-val-group">
-              <span class="kv-val emerald truncate" id="proof-digest" title="68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff">68b52c74d01d4e30...1fd1fff</span>
-              <button type="button" class="copy-btn" id="copy-digest" data-copy="68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff" title="Copy full SHA-256 Digest" aria-label="Copy SHA-256 Digest">
-                <svg aria-hidden="true" class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="9" y="9" width="11" height="11" rx="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="kv-row">
-            <span class="kv-key">Receipt Source</span>
-            <span class="kv-badge emerald" id="proof-source">Confirmed Stellar Testnet (Ledger 6179690)</span>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <!-- Right Column (56%): Live Illuminated x402 Escrow Settlement Rail Console -->
+      <section class="console-col" aria-label="Live Illuminated x402 Escrow Settlement Rail">
+        <div class="console-header">
+          <div class="console-title-row">
+            <span class="rail-dot rail-pulse" id="rail-dot" aria-hidden="true"></span>
+            <span class="console-kicker">LIVE ILLUMINATED x402 ESCROW SETTLEMENT RAIL</span>
+          </div>
+          <div class="rail-status-chip tnum" id="rail-status-chip" role="status" aria-live="polite">SETTLED · 0.10 XLM</div>
+        </div>
+
+        <!-- 3-Node Illuminated Rail -->
+        <div class="rail-stage">
+          <div class="rail-nodes">
+            <div class="rail-node" id="node-1">
+              <div class="rail-node-head">
+                <span class="rail-node-title" id="node-1-title">01 ESCROW LOCK</span>
+                <span class="rail-node-dot" id="node-1-dot" aria-hidden="true"></span>
+              </div>
+              <div class="rail-node-sub tnum" id="node-1-sub">0.10 XLM</div>
+            </div>
+
+            <div class="rail-node" id="node-2">
+              <div class="rail-node-head">
+                <span class="rail-node-title" id="node-2-title">02 SHA-256 VERIFY</span>
+                <span class="rail-node-dot" id="node-2-dot" aria-hidden="true"></span>
+              </div>
+              <div class="rail-node-sub" id="node-2-sub">Digest Match</div>
+            </div>
+
+            <div class="rail-node" id="node-3">
+              <div class="rail-node-head">
+                <span class="rail-node-title" id="node-3-title">03 FINALITY</span>
+                <span class="rail-node-dot" id="node-3-dot" aria-hidden="true"></span>
+              </div>
+              <div class="rail-node-sub tnum" id="node-3-sub">Settled Ledger #6179690</div>
+            </div>
+          </div>
+
+          <div class="rail-connectors" aria-hidden="true">
+            <div class="rail-connector-line" id="connector-1"></div>
+            <div class="rail-connector-gap"></div>
+            <div class="rail-connector-line" id="connector-2"></div>
+          </div>
+        </div>
+
+        <!-- Lower 2-Column Sub-Cards -->
+        <div class="subcards-grid">
+          <!-- Left Sub-Card: HTTP 402 & Escrow Trace -->
+          <div class="subcard">
+            <div>
+              <div class="subcard-head">
+                <span class="subcard-title">HTTP 402 &amp; ESCROW TRACE</span>
+                <span class="trace-badge tnum" id="trace-ledger-badge">Ledger #6179690</span>
+              </div>
+              <div class="trace-endpoint" id="trace-endpoint">GET /v1/quote?pair=XLM-USDC · 0.10 XLM</div>
+              <div class="trace-lines" id="trace-lines">
+                <div class="trace-line">
+                  <span class="trace-line-key" id="trace-r1-key">402 Payment Required</span>
+                  <span class="trace-line-val tnum" id="trace-r1-val">1,000,000 stroops</span>
+                </div>
+                <div class="trace-line">
+                  <span class="trace-line-key" id="trace-r2-key">X-Payment-Proof (Lock)</span>
+                  <span class="trace-line-val tnum" id="trace-r2-val">#6179689 · 8089e98d...</span>
+                </div>
+                <div class="trace-line is-valid" id="trace-final-line">
+                  <span class="trace-line-key" id="trace-r3-key">200 OK Verified</span>
+                  <span class="trace-line-val" id="trace-r3-val">sha256:68b52c74...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Sub-Card: On-Chain Soroban Receipt Proof -->
+          <div class="subcard">
+            <div>
+              <div class="subcard-head">
+                <span class="subcard-title">ON-CHAIN SOROBAN RECEIPT PROOF</span>
+                <span class="proof-badge" id="proof-badge">Confirmed Stellar Testnet</span>
+              </div>
+
+              <div class="proof-rows">
+                <div class="proof-row">
+                  <span class="proof-key">Escrow Lock ID</span>
+                  <div class="proof-val-wrap">
+                    <span class="proof-val truncate" id="proof-lock-id" title="94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47">94844fce...e334f47</span>
+                    <button type="button" class="copy-btn" id="copy-escrow-id" data-copy="94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47" title="Copy full Escrow Lock ID" aria-label="Copy Escrow Lock ID">
+                      <svg aria-hidden="true" class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="proof-row">
+                  <span class="proof-key" id="proof-digest-label">Verified Digest SHA-256</span>
+                  <div class="proof-val-wrap">
+                    <span class="proof-val is-valid truncate" id="proof-digest-val" title="68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff">68b52c74...1fd1fff</span>
+                    <button type="button" class="copy-btn" id="copy-digest" data-copy="68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff" title="Copy full SHA-256 Digest" aria-label="Copy SHA-256 Digest">
+                      <svg aria-hidden="true" class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="proof-footer">
+              <a class="proof-explorer-link" id="proof-explorer-link" href="https://stellar.expert/explorer/testnet/tx/07b9cc6db35b86865ac86d2d288e82b59ce9187435e46d3bb3496b9cade7e828" target="_blank" rel="noopener noreferrer">View on Stellar Expert ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 
   <!-- TAB 2: Receipt Ledger -->
@@ -1439,7 +1554,7 @@
       <section class="card col-7" aria-label="Escrow ledger and agent budget">
         <div class="card-header">
           <div class="card-title-group">
-            <svg aria-hidden="true" class="ico-md icon-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" class="ico-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 6h16"></path>
               <path d="M4 12h16"></path>
               <path d="M4 18h10"></path>
@@ -1470,7 +1585,7 @@
             <span class="meter-label">Agent Budget</span>
             <div class="meter" role="img" id="meter" aria-label="0.10 of 5.00 XLM spent">
               <span id="spent" style="background:var(--primary);width:2%"></span>
-              <span id="reserved" style="background:var(--tertiary);width:0%"></span>
+              <span id="reserved" style="background:var(--secondary);width:0%"></span>
             </div>
             <span id="meterText" class="mono tnum" style="font-size:12px">0.10 / 5.00 XLM</span>
           </div>
@@ -1485,7 +1600,7 @@
 
         <div>
           <div class="card-header" style="padding-bottom:8px;margin-bottom:10px">
-            <span class="card-tag" style="color:var(--on-surface)">Buyer Agent Event Stream</span>
+            <span class="card-tag text-on-surface">Buyer Agent Event Stream</span>
             <span class="card-tag" id="streamMeta">Confirmed Stellar Testnet trace</span>
           </div>
           <div class="audit-log" id="log" aria-live="polite"></div>
@@ -1496,7 +1611,7 @@
       <section class="card col-5" aria-label="WebCrypto SHA-256 receipt verifier">
         <div class="card-header">
           <div class="card-title-group">
-            <svg aria-hidden="true" class="ico-md icon-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" class="ico-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2.8l2.2 1.8 2.8-.2 1.1 2.6 2.5 1.3-.3 2.8L22 13.3l-1.7 2.2.3 2.8-2.5 1.3-1.1 2.6-2.8-.2L12 23.8l-2.2-1.8-2.8.2-1.1-2.6-2.5-1.3.3-2.8L2 13.3l1.7-2.2-.3-2.8 2.5-1.3L7 4.4l2.8.2L12 2.8z"></path>
               <path d="M9 12.6l2 2 4.2-4.2"></path>
             </svg>
@@ -1509,8 +1624,8 @@
 
         <div class="verdict-row">
           <div id="verdict" class="verdict-pill ok" role="status">VERIFIED</div>
-          <button type="button" class="pill-btn" id="mutateOneByte">Mutate 1 byte (0.41260 -&gt; 0.41261)</button>
-          <button type="button" class="pill-btn pill-btn-quiet" id="loadTestnet">Restore Testnet receipt</button>
+          <button type="button" class="fault-pill" id="mutateOneByte">Mutate 1 byte (0.41260 -&gt; 0.41261)</button>
+          <button type="button" class="btn-reset-quiet" id="loadTestnet">Restore Testnet receipt</button>
         </div>
 
         <div>
@@ -1547,11 +1662,10 @@
 
   <!-- TAB 3: Soroban Contract -->
   <div id="panel-contract" class="tab-panel" role="tabpanel" aria-labelledby="tab-contract" hidden>
-    <!-- Contract Identity & Horizon Verification -->
     <section class="card" aria-label="Soroban ReceiptEscrow contract metadata">
       <div class="card-header">
         <div class="card-title-group">
-          <svg aria-hidden="true" class="ico-md icon-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" class="ico-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2.5L4 6.5v5.5c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5V6.5l-8-4z"></path>
             <path d="M9 12.2l2 2 4-4.2"></path>
           </svg>
@@ -1644,7 +1758,7 @@
       <section class="card col-7" aria-label="Confirmed Stellar Testnet transactions">
         <div class="card-header">
           <div class="card-title-group">
-            <svg aria-hidden="true" class="ico-md icon-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" class="ico-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 7h16"></path>
               <path d="M4 12h16"></path>
               <path d="M4 17h16"></path>
@@ -1669,11 +1783,11 @@
         </div>
       </section>
 
-      <!-- n=30 Benchmark & Adversarial Rejection -->
+      <!-- n=30 Benchmark & Adversarial Checks -->
       <section class="card col-5" aria-label="n=30 fault recovery benchmark and adversarial checks">
         <div class="card-header">
           <div class="card-title-group">
-            <svg aria-hidden="true" class="ico-md icon-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" class="ico-md text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 19h16"></path>
               <rect x="6" y="10" width="3.5" height="9" rx="1"></rect>
               <rect x="11.5" y="5" width="3.5" height="14" rx="1"></rect>
@@ -1688,12 +1802,12 @@
           <div class="bench-row">
             <span class="mono">x402 exact</span>
             <div class="bench-track"><div class="bench-fill bad"></div></div>
-            <span class="mono tnum" style="color:var(--tertiary);text-align:right">100.0%</span>
+            <span class="mono tnum text-secondary" style="text-align:right">100.0%</span>
           </div>
           <div class="bench-row">
             <span class="mono">OrbitToll</span>
             <div class="bench-track"><div class="bench-fill ok"></div></div>
-            <span class="mono tnum" style="color:var(--primary);text-align:right">0.0%</span>
+            <span class="mono tnum text-primary" style="text-align:right">0.0%</span>
           </div>
           <p class="bench-caption">
             Unrecovered spend on 15 failed paid calls (5 HTTP 500, 5 corrupt schema, 5 SLA timeout). Baseline x402 exact lost 1.50 XLM; OrbitToll recovered 1.50 XLM (100%) and verified 15/15 valid receipts.
@@ -1701,7 +1815,7 @@
         </div>
 
         <div class="card-header" style="padding-bottom:8px;padding-top:4px">
-          <span class="card-tag" style="color:var(--on-surface)">Adversarial Simulations on Testnet</span>
+          <span class="card-tag text-on-surface">Adversarial Simulations on Testnet</span>
           <span class="kv-badge emerald">4/4 Rejected</span>
         </div>
 
@@ -1728,6 +1842,19 @@
   </div>
 </main>
 
+<!-- Bottom Telemetry Footer (100% Real Verified OrbitToll Metrics) -->
+<footer class="telemetry-footer">
+  <div class="telemetry-footer-inner">
+    <div class="footer-left">
+      <span>BENCHMARK (n=30): <span class="text-on-surface tnum">0.0% UNRECOVERED SPEND</span></span>
+      <span>TESTNET LEDGERS: <span class="text-on-surface tnum">#6179689-#6179700</span></span>
+    </div>
+    <div>
+      <span>FAULT AUTO-REFUNDS (n=15): <span class="text-secondary tnum">100.0% RECOVERED</span></span>
+    </div>
+  </div>
+</footer>
+
 <script>
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 const $ = (id) => document.getElementById(id);
@@ -1736,10 +1863,6 @@ const xlm = (stroops) => (Number(stroops) / 1e7).toFixed(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const ICON_SVG = {
-  verified: '<path d="M12 2.8l2.2 1.8 2.8-.2 1.1 2.6 2.5 1.3-.3 2.8L22 13.3l-1.7 2.2.3 2.8-2.5 1.3-1.1 2.6-2.8-.2L12 23.8l-2.2-1.8-2.8.2-1.1-2.6-2.5-1.3.3-2.8L2 13.3l1.7-2.2-.3-2.8 2.5-1.3L7 4.4l2.8.2L12 2.8z"></path><path d="M9 12.6l2 2 4.2-4.2"></path>',
-  warning: '<path d="M12 3.5L2.8 19.5h18.4L12 3.5z"></path><path d="M12 9.5v4.5"></path><path d="M12 17h.01"></path>',
-  bolt: '<path d="M13 2L4.5 13.2h6.3L9.8 22l9.7-11.8h-6.4L13 2z"></path>',
-  replay: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>',
   check: '<path d="M20 6L9 17l-5-5"></path>',
 };
@@ -1859,6 +1982,41 @@ const TESTNET_TX = {
   faultLockId: "77bb158eb92954392b2efea8b08a3579bc42992de771b473871cb84f6176d134",
 };
 
+const FAULT_META = {
+  500: {
+    label: "HTTP 500",
+    path: "/v1/quote?pair=XLM-USDC&fault=500",
+    title: "fault: HTTP 500",
+    traceKey: "502 upstream_5xx",
+    shortReason: "upstream_5xx",
+    logCause: "upstream returned 500 -> paywall answered 502 (upstream_5xx), payment withheld",
+  },
+  corrupt_schema: {
+    label: "Corrupt schema",
+    path: "/v1/quote?pair=XLM-USDC&fault=corrupt_schema",
+    title: "fault: corrupt schema",
+    traceKey: "502 schema_invalid",
+    shortReason: "schema_invalid",
+    logCause: "response failed Quote schema -> paywall answered 502 (schema_invalid), payment withheld",
+  },
+  timeout: {
+    label: "Timeout",
+    path: "/v1/quote?pair=XLM-USDC&fault=timeout",
+    title: "fault: SLA timeout",
+    traceKey: "504 timeout",
+    shortReason: "timeout",
+    logCause: "upstream missed SLA timeout -> paywall answered 504 (timeout), payment withheld",
+  },
+  tampered: {
+    label: "Tampered body",
+    path: "/v1/quote?pair=XLM-USDC&fault=tampered",
+    title: "fault: tampered body",
+    traceKey: "422 tampered_receipt",
+    shortReason: "tampered_receipt",
+    logCause: '1-byte tamper detected ("0.41260" -> "0.41261"): WebCrypto SHA-256 TAMPERED, settlement rejected',
+  },
+};
+
 const INITIAL_TESTNET_ROWS = [
   {
     lockId: BUNDLED_PROOF.happyPathReceipt.lockId,
@@ -1887,7 +2045,7 @@ const INITIAL_TESTNET_ROWS = [
 let liveBackend = false;
 let simulated = false;
 let proof = BUNDLED_PROOF;
-let activeProvider = BUNDLED_PROOF.accounts.payee;
+let selectedFault = "500";
 let replayRows = [...INITIAL_TESTNET_ROWS];
 let replayBudget = {
   spent: 1000000,
@@ -1920,6 +2078,7 @@ function switchTab(tabName) {
     const panel = $(`panel-${name}`);
     if (panel) panel.hidden = name !== tabName;
   });
+  $("workspace").classList.toggle("is-top", tabName !== "rail");
 }
 
 function copyText(text, btn) {
@@ -1952,132 +2111,135 @@ function copyText(text, btn) {
   }
 }
 
-function setSelectedFaultPill(scenario) {
-  document.querySelectorAll(".fault-bar .pill-btn[data-scenario]").forEach((b) => {
-    b.classList.toggle("is-selected", b.dataset.scenario === scenario);
+function selectFaultVector(faultKey) {
+  if (!FAULT_META[faultKey]) return;
+  selectedFault = faultKey;
+  document.querySelectorAll("#fault-pills .fault-pill").forEach((pill) => {
+    const active = pill.dataset.fault === faultKey;
+    pill.classList.toggle("is-selected", active);
+    pill.setAttribute("aria-pressed", active ? "true" : "false");
   });
 }
 
-function setRailVisual({ mode, badgeText, step1Desc, step2Icon, step2Desc, step3Icon, step3Desc }) {
-  const badge = $("outcome-badge");
-  const progress = $("rail-progress");
-  const s2Node = $("step2-node");
-  const s2Label = $("step2-label");
-  const s3Node = $("step3-node");
-  const s3Label = $("step3-label");
-
-  badge.classList.remove("is-fault", "is-running");
-  progress.classList.remove("is-fault", "is-running");
-
-  const tone = mode === "fault" ? "tone-amber" : mode === "running" ? "tone-cyan" : "tone-emerald";
-  if (mode === "fault") {
-    badge.classList.add("is-fault");
-    progress.classList.add("is-fault");
-  } else if (mode === "running") {
-    badge.classList.add("is-running");
-    progress.classList.add("is-running");
-  }
-
-  $("outcome-text").textContent = badgeText;
-  if (step1Desc) $("step1-desc").textContent = step1Desc;
-
-  s2Node.className = `step-node ${tone}`;
-  s2Label.className = `step-label ${tone}`;
-  $("step2-svg").innerHTML = ICON_SVG[step2Icon] || ICON_SVG.verified;
-  $("step2-desc").textContent = step2Desc;
-
-  s3Node.className = `step-node ${tone}`;
-  s3Label.className = `step-label ${tone}`;
-  $("step3-svg").innerHTML = ICON_SVG[step3Icon] || ICON_SVG.bolt;
-  $("step3-desc").textContent = step3Desc;
+function applyTone(element, mode) {
+  element.classList.remove("is-fault", "is-running", "is-valid");
+  if (mode === "fault") element.classList.add("is-fault");
+  else if (mode === "running") element.classList.add("is-running");
+  else if (mode === "valid") element.classList.add("is-valid");
 }
 
-function setTraceCard({ finalPillText, finalTone, r1Text, r1Meta, r2Text, r2Meta, r3Code, r3Tone, r3Text, r3Meta }) {
-  const pill = $("flow-final-pill");
-  pill.className = `flow-pill ${finalTone}`;
-  pill.textContent = finalPillText;
+function setRailConsole({
+  mode,
+  chipText,
+  node1Sub,
+  node2Title,
+  node2Sub,
+  node3Title,
+  node3Sub,
+  traceBadge,
+  endpoint,
+  r1Key,
+  r1Val,
+  r2Key,
+  r2Val,
+  r3Key,
+  r3Val,
+}) {
+  applyTone($("rail-dot"), mode);
+  const chip = $("rail-status-chip");
+  applyTone(chip, mode);
+  chip.textContent = chipText;
 
-  $("trace-r1-text").textContent = r1Text;
-  $("trace-r1-meta").textContent = r1Meta;
-  $("trace-r2-text").textContent = r2Text;
-  $("trace-r2-meta").textContent = r2Meta;
+  // Node 1 stays emerald when valid or fault (lock succeeded), amber only if blocked
+  applyTone($("node-1"), mode === "running" ? "running" : "valid");
+  if (node1Sub) $("node-1-sub").textContent = node1Sub;
 
-  const badge = $("trace-r3-badge");
-  badge.className = `trace-code ${r3Tone}`;
-  badge.textContent = r3Code;
-  $("trace-r3-text").textContent = r3Text;
-  $("trace-r3-meta").textContent = r3Meta;
+  applyTone($("node-2"), mode);
+  $("node-2-title").textContent = node2Title;
+  $("node-2-sub").textContent = node2Sub;
+
+  applyTone($("node-3"), mode);
+  $("node-3-title").textContent = node3Title;
+  $("node-3-sub").textContent = node3Sub;
+
+  applyTone($("connector-1"), mode);
+  applyTone($("connector-2"), mode);
+
+  const badge = $("trace-ledger-badge");
+  applyTone(badge, mode);
+  badge.textContent = traceBadge;
+
+  $("trace-endpoint").textContent = endpoint;
+  $("trace-r1-key").textContent = r1Key;
+  $("trace-r1-val").textContent = r1Val;
+  $("trace-r2-key").textContent = r2Key;
+  $("trace-r2-val").textContent = r2Val;
+
+  const finalLine = $("trace-final-line");
+  applyTone(finalLine, mode);
+  $("trace-r3-key").textContent = r3Key;
+  $("trace-r3-val").textContent = r3Val;
 }
 
-function setProofCard({
+function setProofPanel({
+  badgeText,
+  badgeMode,
   lockId,
-  provider,
+  digestLabel,
   digestDisplay,
   digestCopy,
-  digestTone,
-  sourceText,
-  sourceTone,
+  digestMode,
   explorerUrl,
   explorerLabel,
 }) {
-  const lockEl = $("proof-escrow-id");
-  lockEl.textContent = short(lockId, 12, 7);
+  const badge = $("proof-badge");
+  applyTone(badge, badgeMode);
+  badge.textContent = badgeText;
+
+  const lockEl = $("proof-lock-id");
+  lockEl.textContent = short(lockId, 8, 7);
   lockEl.title = lockId;
   $("copy-escrow-id").dataset.copy = lockId;
 
-  const prov = provider || activeProvider;
-  const provEl = $("proof-provider");
-  provEl.textContent = short(prov, 8, 4);
-  provEl.title = prov;
-  $("copy-provider").dataset.copy = prov;
-
-  const digEl = $("proof-digest");
-  digEl.className = `kv-val ${digestTone} truncate`;
+  $("proof-digest-label").textContent = digestLabel;
+  const digEl = $("proof-digest-val");
+  applyTone(digEl, digestMode);
   digEl.textContent = digestDisplay;
   digEl.title = digestCopy;
   $("copy-digest").dataset.copy = digestCopy;
 
-  const srcEl = $("proof-source");
-  srcEl.className = `kv-badge ${sourceTone}`;
-  srcEl.textContent = sourceText;
-
   const linkEl = $("proof-explorer-link");
   linkEl.href = explorerUrl;
-  $("proof-explorer-label").textContent = explorerLabel || "View on Stellar Expert ↗";
+  linkEl.textContent = explorerLabel || "View on Stellar Expert ↗";
 }
 
 function setInitialValidState() {
   const r = proof && proof.happyPathReceipt ? proof.happyPathReceipt : BUNDLED_PROOF.happyPathReceipt;
-  setSelectedFaultPill(null);
-  setRailVisual({
+  setRailConsole({
     mode: "valid",
-    badgeText: "SETTLED · 0.10 XLM · Ledger 6179690",
-    step1Desc: "Lock 0.10 XLM · Soroban ReceiptEscrow",
-    step2Icon: "verified",
-    step2Desc: "Verify Response · SHA-256 Digest Match",
-    step3Icon: "bolt",
-    step3Desc: "Instant Outcome · Settled 0.10 XLM to Provider",
+    chipText: "SETTLED · 0.10 XLM",
+    node1Sub: "0.10 XLM",
+    node2Title: "02 SHA-256 VERIFY",
+    node2Sub: "Digest Match",
+    node3Title: "03 FINALITY",
+    node3Sub: "Settled Ledger #6179690",
+    traceBadge: "Ledger #6179690",
+    endpoint: "GET /v1/quote?pair=XLM-USDC · 0.10 XLM",
+    r1Key: "402 Payment Required",
+    r1Val: "1,000,000 stroops",
+    r2Key: "X-Payment-Proof (Lock)",
+    r2Val: `#6179689 · ${TESTNET_TX.validLock.slice(0, 8)}...`,
+    r3Key: "200 OK Verified",
+    r3Val: `sha256:${r.receiptHash.slice(0, 8)}...`,
   });
-  setTraceCard({
-    finalPillText: "200 OK Verified",
-    finalTone: "emerald",
-    r1Text: "GET /v1/quote?pair=XLM-USDC",
-    r1Meta: "0.10 XLM quote",
-    r2Text: "X-Payment-Proof: 1,000,000 stroops (0.10 XLM)",
-    r2Meta: "Ledger 6179689",
-    r3Code: "200 OK",
-    r3Tone: "emerald",
-    r3Text: "SHA-256 Digest Verified · Escrow Settled",
-    r3Meta: "Ledger 6179690",
-  });
-  setProofCard({
+  setProofPanel({
+    badgeText: "Confirmed Stellar Testnet",
+    badgeMode: "valid",
     lockId: r.lockId,
-    provider: BUNDLED_PROOF.accounts.payee,
-    digestDisplay: short(r.receiptHash, 16, 7),
+    digestLabel: "Verified Digest SHA-256",
+    digestDisplay: short(r.receiptHash, 8, 7),
     digestCopy: r.receiptHash,
-    digestTone: "emerald",
-    sourceText: "Confirmed Stellar Testnet (Ledger 6179690)",
-    sourceTone: "emerald",
+    digestMode: "valid",
     explorerUrl: `${EXPLORER}/tx/${TESTNET_TX.validSettle}`,
     explorerLabel: "View on Stellar Expert ↗",
   });
@@ -2088,7 +2250,7 @@ function txLink(hash, sim) {
   if (sim) {
     return el("span", {
       className: "mono",
-      style: "color:var(--outline)",
+      style: "color:var(--on-surface-variant)",
       title: `${hash} (simulated local twin)`,
       textContent: short(hash),
     });
@@ -2147,7 +2309,7 @@ function renderProof(p) {
         {},
         el("td", { className: "mono", style: "white-space:nowrap;color:var(--on-surface)", textContent: t.function }),
         el("td", { style: "color:var(--on-surface-variant)", textContent: t.scenario }),
-        el("td", { className: "mono tnum", style: "white-space:nowrap;color:var(--outline)", textContent: String(t.ledger || "-") }),
+        el("td", { className: "mono tnum", style: "white-space:nowrap;color:var(--on-surface-variant)", textContent: String(t.ledger || "-") }),
         el("td", { style: "white-space:nowrap" }, txLink(t.hash, false))
       )
     )
@@ -2239,7 +2401,7 @@ function renderInitialLog() {
 }
 
 function setBusy(busy) {
-  document.querySelectorAll("#btn-valid, #btn-fault, .fault-bar button").forEach((b) => (b.disabled = busy));
+  document.querySelectorAll("#btn-valid-call, #btn-fault-call, #fault-pills button").forEach((b) => (b.disabled = busy));
 }
 
 // WebCrypto SHA-256 Receipt Verifier
@@ -2319,92 +2481,37 @@ async function mutateOneByteDemo() {
   return verify();
 }
 
-// Static Interactive Replay Engine (GitHub Pages zero-backend mode)
+// Static Interactive Replay Engine (zero-backend Testnet replay mode)
 async function runStaticScenario(scenario) {
   setBusy(true);
   $("log").replaceChildren();
   const seq = replaySeq++;
   const isHappy = scenario === "happy";
-  setSelectedFaultPill(isHappy ? null : scenario);
+  const faultInfo = FAULT_META[scenario] || FAULT_META[500];
+  const reqPath = isHappy ? "/v1/quote?pair=XLM-USDC" : faultInfo.path;
 
-  const metaMap = {
-    happy: {
-      path: "/v1/quote?pair=XLM-USDC",
-      title: "happy path",
-      step2Fault: "Verify Response · SHA-256 Digest Match",
-      flowFinal: "200 OK Verified",
-      r3Code: "200 OK",
-      r3Text: "SHA-256 Digest Verified · Escrow Settled",
-    },
-    500: {
-      path: "/v1/quote?pair=XLM-USDC&fault=500",
-      title: "fault: HTTP 500",
-      step2Fault: "Fault Detected · HTTP 502 (upstream_5xx)",
-      flowFinal: "502 Auto-Refunded",
-      r3Code: "502 ERR",
-      r3Text: "Upstream 500 -> refund_expired · 100% Refunded",
-      shortReason: "upstream_5xx",
-      logCause: "upstream returned 500 -> paywall answered 502 (upstream_5xx), payment withheld",
-    },
-    corrupt_schema: {
-      path: "/v1/quote?pair=XLM-USDC&fault=corrupt_schema",
-      title: "fault: corrupt schema",
-      step2Fault: "Fault Detected · Corrupt Schema (502)",
-      flowFinal: "502 Auto-Refunded",
-      r3Code: "502 ERR",
-      r3Text: "Corrupt Quote schema -> refund_expired · 100% Refunded",
-      shortReason: "schema_invalid",
-      logCause: "response failed Quote schema -> paywall answered 502 (schema_invalid), payment withheld",
-    },
-    timeout: {
-      path: "/v1/quote?pair=XLM-USDC&fault=timeout",
-      title: "fault: SLA timeout",
-      step2Fault: "Fault Detected · SLA Timeout (504)",
-      flowFinal: "504 Auto-Refunded",
-      r3Code: "504 ERR",
-      r3Text: "Upstream SLA timeout -> refund_expired · 100% Refunded",
-      shortReason: "timeout",
-      logCause: "upstream missed SLA timeout -> paywall answered 504 (timeout), payment withheld",
-    },
-    tampered: {
-      path: "/v1/quote?pair=XLM-USDC&fault=tampered",
-      title: "fault: tampered body",
-      step2Fault: "Fault Detected · SHA-256 TAMPERED",
-      flowFinal: "422 Tampered Refund",
-      r3Code: "422 ERR",
-      r3Text: "1-byte tamper detected (SHA-256 mismatch) · 100% Refunded",
-      shortReason: "tampered_receipt",
-      logCause: '1-byte tamper detected ("0.41260" -> "0.41261"): WebCrypto SHA-256 TAMPERED, settlement rejected',
-    },
-  };
-  const meta = metaMap[scenario] || metaMap.happy;
-
-  setRailVisual({
+  setRailConsole({
     mode: "running",
-    badgeText: "LOCKING ESCROW · 0.10 XLM...",
-    step1Desc: "Locking 0.10 XLM · Soroban ReceiptEscrow",
-    step2Icon: "verified",
-    step2Desc: "Waiting for HTTP 200 + SHA-256 Check",
-    step3Icon: "bolt",
-    step3Desc: "Finality Pending Verification",
-  });
-  setTraceCard({
-    finalPillText: "Verifying...",
-    finalTone: "cyan",
-    r1Text: `GET ${meta.path}`,
-    r1Meta: "0.10 XLM quote",
-    r2Text: "X-Payment-Proof: 1,000,000 stroops (0.10 XLM)",
-    r2Meta: isHappy ? "Ledger 6179689" : "Ledger 6179691",
-    r3Code: "WAIT",
-    r3Tone: "cyan",
-    r3Text: "Awaiting upstream response and receipt check...",
-    r3Meta: "In flight",
+    chipText: "LOCKING · 0.10 XLM",
+    node1Sub: "0.10 XLM",
+    node2Title: "02 SHA-256 VERIFY",
+    node2Sub: "Checking Response...",
+    node3Title: "03 FINALITY",
+    node3Sub: "Awaiting Outcome...",
+    traceBadge: isHappy ? "Ledger #6179689" : "Ledger #6179691",
+    endpoint: `GET ${reqPath} · 0.10 XLM`,
+    r1Key: "402 Payment Required",
+    r1Val: "1,000,000 stroops",
+    r2Key: "X-Payment-Proof (Lock)",
+    r2Val: isHappy ? `#6179689 · ${TESTNET_TX.validLock.slice(0, 8)}...` : `#6179691 · ${TESTNET_TX.faultLock.slice(0, 8)}...`,
+    r3Key: "Verifying receipt...",
+    r3Val: "In flight",
   });
 
-  logLine({ step: "plan", message: `GET ${meta.path}` });
-  await sleep(140);
+  logLine({ step: "plan", message: `GET ${reqPath}` });
+  await sleep(120);
   logLine({ step: "call_or_quote", message: "402 Payment Required: 1,000,000 stroops (0.10 XLM), schemes [escrow, exact]" });
-  await sleep(140);
+  await sleep(120);
   logLine({ step: "guard", message: "approved (within 5.00 XLM budget, payee allowlisted, expiry <= 60 ledgers)" });
 
   replayBudget.reserved = 1000000;
@@ -2413,7 +2520,7 @@ async function runStaticScenario(scenario) {
 
   const lockRow = {
     lockId: isHappy ? BUNDLED_PROOF.happyPathReceipt.lockId : TESTNET_TX.faultLockId,
-    scenario: `${meta.title} (#${seq})`,
+    scenario: isHappy ? `happy path (#${seq})` : `${faultInfo.title} (#${seq})`,
     status: "Locked",
     amount: 1000000,
     lockTx: isHappy ? TESTNET_TX.validLock : TESTNET_TX.faultLock,
@@ -2426,10 +2533,10 @@ async function runStaticScenario(scenario) {
   renderEscrowRows(replayRows, replayLedger, "Replaying verified Stellar Testnet escrow transitions");
   logLine({
     step: "lock_escrow",
-    message: `locked 1,000,000 stroops (0.10 XLM) in ReceiptEscrow`,
+    message: "locked 1,000,000 stroops (0.10 XLM) in ReceiptEscrow",
     txUrl: `${EXPLORER}/tx/${lockRow.lockTx}`,
   });
-  await sleep(260);
+  await sleep(220);
 
   if (isHappy) {
     const res = await restoreTestnetReceipt();
@@ -2462,10 +2569,10 @@ async function runStaticScenario(scenario) {
     }
 
     lockRow.status = "Withheld";
-    lockRow.reason = `${meta.shortReason} -> waiting for expiry`;
+    lockRow.reason = `${faultInfo.shortReason} -> waiting for expiry`;
     renderEscrowRows(replayRows, replayLedger);
-    logLine({ step: "retry_paid_call", message: meta.logCause, tone: "bad" });
-    await sleep(240);
+    logLine({ step: "retry_paid_call", message: faultInfo.logCause, tone: "bad" });
+    await sleep(200);
 
     replayLedger += 9;
     replayBudget.reserved = 0;
@@ -2476,7 +2583,7 @@ async function runStaticScenario(scenario) {
 
     lockRow.status = "Refunded";
     lockRow.refundTx = TESTNET_TX.faultRefund;
-    lockRow.reason = `${meta.shortReason} -> 100% refunded to agent`;
+    lockRow.reason = `${faultInfo.shortReason} -> 100% refunded to agent`;
     renderEscrowRows(replayRows, replayLedger);
 
     logLine({
@@ -2487,40 +2594,36 @@ async function runStaticScenario(scenario) {
     });
     logLine({ step: "done", message: "refunded (0.10 XLM returned, 0.00 XLM lost)", tone: "ok" });
 
-    setRailVisual({
+    setRailConsole({
       mode: "fault",
-      badgeText: "AUTO-REFUNDED · 0.10 XLM · Ledger 6179700",
-      step1Desc: "Lock 0.10 XLM · Soroban ReceiptEscrow",
-      step2Icon: "warning",
-      step2Desc: meta.step2Fault,
-      step3Icon: "replay",
-      step3Desc: "Instant Outcome · 100% Auto-Refunded to Agent",
+      chipText: "AUTO-REFUNDED · 0.10 XLM",
+      node1Sub: "0.10 XLM",
+      node2Title: "02 FAULT DETECTED",
+      node2Sub: faultInfo.label,
+      node3Title: "03 AUTO-REFUND",
+      node3Sub: "100% Returned #6179700",
+      traceBadge: "Ledger #6179700",
+      endpoint: `GET ${faultInfo.path} · 0.10 XLM`,
+      r1Key: "402 Payment Required",
+      r1Val: "1,000,000 stroops",
+      r2Key: "X-Payment-Proof (Lock)",
+      r2Val: `#6179691 · ${TESTNET_TX.faultLock.slice(0, 8)}...`,
+      r3Key: faultInfo.traceKey,
+      r3Val: "100% REFUNDED",
     });
-    setTraceCard({
-      finalPillText: meta.flowFinal,
-      finalTone: "amber",
-      r1Text: `GET ${meta.path}`,
-      r1Meta: "0.10 XLM quote",
-      r2Text: "X-Payment-Proof: 1,000,000 stroops (0.10 XLM)",
-      r2Meta: "Ledger 6179691",
-      r3Code: meta.r3Code,
-      r3Tone: "amber",
-      r3Text: meta.r3Text,
-      r3Meta: "Ledger 6179700",
-    });
-    setProofCard({
+    setProofPanel({
+      badgeText: "Refunded Stellar Testnet",
+      badgeMode: "fault",
       lockId: TESTNET_TX.faultLockId,
-      provider: BUNDLED_PROOF.accounts.payee,
+      digestLabel: "Fault & Refund TX",
       digestDisplay:
         scenario === "tampered" && tamperedHash
-          ? `Mismatch: ${short(tamperedHash, 12, 6)} (refunded)`
-          : `No settlement (refund ${short(TESTNET_TX.faultRefund, 8, 4)})`,
-      digestCopy: scenario === "tampered" && tamperedHash ? tamperedHash : TESTNET_TX.faultRefund,
-      digestTone: "amber",
-      sourceText: "Confirmed Stellar Testnet (Refund Ledger 6179700)",
-      sourceTone: "amber",
+          ? `tampered · ${short(TESTNET_TX.faultRefund, 4, 4)}`
+          : `${faultInfo.shortReason} · ${short(TESTNET_TX.faultRefund, 4, 4)}`,
+      digestCopy: TESTNET_TX.faultRefund,
+      digestMode: "fault",
       explorerUrl: `${EXPLORER}/tx/${TESTNET_TX.faultRefund}`,
-      explorerLabel: "View Refund TX on Stellar Expert ↗",
+      explorerLabel: "View on Stellar Expert ↗",
     });
   }
 
@@ -2528,7 +2631,7 @@ async function runStaticScenario(scenario) {
   setBusy(false);
 }
 
-// Live FastAPI SSE Backend Integration (under `make demo`)
+// Live FastAPI SSE Backend Integration (under `make demo` / uvicorn)
 async function getJson(url, init) {
   const res = await fetch(url, init);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2550,36 +2653,34 @@ async function loadLiveEscrows() {
 function runLiveScenario(scenario) {
   const isTamperedShortcut = scenario === "tampered";
   const apiScenario = isTamperedShortcut ? "500" : scenario;
+  const isHappy = scenario === "happy";
+  const faultInfo = FAULT_META[scenario] || FAULT_META[500];
+  const startedAt = performance.now();
+
   setBusy(true);
-  setSelectedFaultPill(scenario === "happy" ? null : scenario);
   $("log").replaceChildren();
   $("streamMeta").textContent = "Streaming LangGraph buyer agent events over SSE...";
 
   let liveLockId = "";
-  let liveLockLedger = "";
-  let liveLockTx = "";
+  let liveLockMeta = simulated ? "Local twin" : "Testnet RPC";
   let liveRefundTx = "";
 
-  setRailVisual({
+  setRailConsole({
     mode: "running",
-    badgeText: simulated ? "SIMULATING · 0.10 XLM LOCK..." : "LOCKING ESCROW · 0.10 XLM...",
-    step1Desc: "Locking 0.10 XLM · Soroban ReceiptEscrow",
-    step2Icon: "verified",
-    step2Desc: "Streaming HTTP 200 + SHA-256 Check",
-    step3Icon: "bolt",
-    step3Desc: "Awaiting Escrow Outcome",
-  });
-  setTraceCard({
-    finalPillText: "Streaming SSE...",
-    finalTone: "cyan",
-    r1Text: `GET /v1/quote?pair=XLM-USDC&fault=${apiScenario === "happy" ? "none" : apiScenario}`,
-    r1Meta: "0.10 XLM quote",
-    r2Text: "X-Payment-Proof: 1,000,000 stroops (0.10 XLM)",
-    r2Meta: simulated ? "Local twin" : "Testnet RPC",
-    r3Code: "LIVE",
-    r3Tone: "cyan",
-    r3Text: "Streaming LangGraph agent steps...",
-    r3Meta: "In flight",
+    chipText: simulated ? "SIMULATING · 0.10 XLM" : "LOCKING · 0.10 XLM",
+    node1Sub: "0.10 XLM",
+    node2Title: "02 SHA-256 VERIFY",
+    node2Sub: "Streaming SSE...",
+    node3Title: "03 FINALITY",
+    node3Sub: "Awaiting Outcome...",
+    traceBadge: "Streaming",
+    endpoint: `GET /v1/quote?pair=XLM-USDC${isHappy ? "" : "&fault=" + apiScenario} · 0.10 XLM`,
+    r1Key: "402 Payment Required",
+    r1Val: "1,000,000 stroops",
+    r2Key: "X-Payment-Proof (Lock)",
+    r2Val: liveLockMeta,
+    r3Key: "Streaming agent steps...",
+    r3Val: "In flight",
   });
 
   const source = new EventSource(`/api/demo/run?scenario=${apiScenario}`);
@@ -2596,9 +2697,11 @@ function runLiveScenario(scenario) {
 
     if (event.step === "lock_escrow") {
       liveLockId = event.lockId || liveLockId;
-      liveLockTx = event.tx || liveLockTx;
-      liveLockLedger = event.expiryLedger ? `Expiry L${event.expiryLedger}` : simulated ? "Local twin" : "Locked";
-      $("trace-r2-meta").textContent = liveLockLedger;
+      const txShort = event.tx ? event.tx.slice(0, 8) + "..." : "";
+      liveLockMeta = event.expiryLedger
+        ? `Exp #${event.expiryLedger}${txShort ? " · " + txShort : ""}`
+        : txShort || (simulated ? "Local twin" : "Locked");
+      $("trace-r2-val").textContent = liveLockMeta;
     } else if (event.step === "reclaim_expired" && event.tx) {
       liveRefundTx = event.tx;
     }
@@ -2608,13 +2711,13 @@ function runLiveScenario(scenario) {
 
     source.close();
     setBusy(false);
-    $("streamMeta").textContent = simulated ? "Live local SSE run complete (simulated twin)" : "Live Stellar Testnet SSE run complete";
+    const elapsedMs = Math.max(1, Math.round(performance.now() - startedAt));
+    $("streamMeta").textContent = simulated
+      ? `Live local SSE run complete in ${elapsedMs}ms (simulated twin)`
+      : `Live Stellar Testnet SSE run complete in ${elapsedMs}ms`;
 
     const pr = event.paymentResponse || {};
     const finalLock = pr.lockId || liveLockId || BUNDLED_PROOF.happyPathReceipt.lockId;
-    const provenanceText = simulated
-      ? "Simulated local receipt (in-memory twin; not broadcast on-chain)"
-      : "Confirmed Stellar Testnet (Live backend)";
 
     if (event.outcome === "settled_verified" && pr.settled) {
       await fillVerifier(
@@ -2624,112 +2727,89 @@ function runLiveScenario(scenario) {
           : "Receipt from your last run, settled on Stellar Testnet.",
         simulated ? "local" : ""
       );
-      setRailVisual({
+      setRailConsole({
         mode: "valid",
-        badgeText: simulated ? "SIMULATED SETTLED · 0.10 XLM" : "SETTLED · 0.10 XLM · Testnet",
-        step1Desc: "Lock 0.10 XLM · Soroban ReceiptEscrow",
-        step2Icon: "verified",
-        step2Desc: "Verify Response · SHA-256 Digest Match",
-        step3Icon: "bolt",
-        step3Desc: "Instant Outcome · Settled 0.10 XLM to Provider",
+        chipText: simulated ? "SIMULATED SETTLED · 0.10 XLM" : "SETTLED · 0.10 XLM",
+        node1Sub: "0.10 XLM",
+        node2Title: "02 SHA-256 VERIFY",
+        node2Sub: "Digest Match",
+        node3Title: "03 FINALITY",
+        node3Sub: simulated ? "Settled (Local Twin)" : "Settled on Testnet",
+        traceBadge: `${elapsedMs}ms`,
+        endpoint: "GET /v1/quote?pair=XLM-USDC · 0.10 XLM",
+        r1Key: "402 Payment Required",
+        r1Val: "1,000,000 stroops",
+        r2Key: "X-Payment-Proof (Lock)",
+        r2Val: liveLockMeta,
+        r3Key: "200 OK Verified",
+        r3Val: `sha256:${(pr.receiptHash || "").slice(0, 8)}...`,
       });
-      setTraceCard({
-        finalPillText: "200 OK Verified",
-        finalTone: "emerald",
-        r1Text: "GET /v1/quote?pair=XLM-USDC&fault=none",
-        r1Meta: "0.10 XLM quote",
-        r2Text: "X-Payment-Proof: 1,000,000 stroops (0.10 XLM)",
-        r2Meta: liveLockLedger || (simulated ? "Local twin" : "Testnet"),
-        r3Code: "200 OK",
-        r3Tone: "emerald",
-        r3Text: "SHA-256 Digest Verified · Escrow Settled",
-        r3Meta: simulated ? "Simulated" : "Testnet",
-      });
-      setProofCard({
+      setProofPanel({
+        badgeText: simulated ? "Simulated Local Twin" : "Confirmed Stellar Testnet",
+        badgeMode: simulated ? "fault" : "valid",
         lockId: finalLock,
-        provider: activeProvider,
-        digestDisplay: short(pr.receiptHash || "", 16, 7),
+        digestLabel: "Verified Digest SHA-256",
+        digestDisplay: short(pr.receiptHash || "", 8, 7),
         digestCopy: pr.receiptHash || "",
-        digestTone: "emerald",
-        sourceText: provenanceText,
-        sourceTone: simulated ? "amber" : "emerald",
-        explorerUrl: simulated
-          ? BUNDLED_PROOF.contractUrl
-          : `${EXPLORER}/tx/${pr.settleTx || TESTNET_TX.validSettle}`,
+        digestMode: "valid",
+        explorerUrl: simulated ? BUNDLED_PROOF.contractUrl : `${EXPLORER}/tx/${pr.settleTx || TESTNET_TX.validSettle}`,
         explorerLabel: simulated ? "Inspect Testnet Contract ↗" : "View on Stellar Expert ↗",
       });
     } else if (event.outcome === "refunded") {
-      let mutatedHash = "";
       if (isTamperedShortcut) {
-        const res = await mutateOneByteDemo();
-        mutatedHash = res.computed;
+        await mutateOneByteDemo();
       }
-      const reason = pr.reason || apiScenario;
-      const statusLabel =
-        apiScenario === "timeout"
-          ? "504 Auto-Refunded"
-          : isTamperedShortcut
-            ? "422 Tampered Refund"
-            : "502 Auto-Refunded";
-      const codeLabel = apiScenario === "timeout" ? "504 ERR" : isTamperedShortcut ? "422 ERR" : "502 ERR";
-      setRailVisual({
+      const reason = isTamperedShortcut ? "tampered_receipt" : pr.reason || faultInfo.shortReason;
+      const traceKey = isTamperedShortcut
+        ? "422 tampered_receipt"
+        : apiScenario === "timeout"
+          ? "504 timeout"
+          : `502 ${reason}`;
+      setRailConsole({
         mode: "fault",
-        badgeText: simulated ? "SIMULATED REFUND · 0.10 XLM · 100% Returned" : "AUTO-REFUNDED · 0.10 XLM · Testnet",
-        step1Desc: "Lock 0.10 XLM · Soroban ReceiptEscrow",
-        step2Icon: "warning",
-        step2Desc: isTamperedShortcut ? "Fault Detected · SHA-256 TAMPERED" : `Fault Detected · ${reason}`,
-        step3Icon: "replay",
-        step3Desc: "Instant Outcome · 100% Auto-Refunded to Agent",
+        chipText: simulated ? "SIMULATED REFUND · 0.10 XLM" : "AUTO-REFUNDED · 0.10 XLM",
+        node1Sub: "0.10 XLM",
+        node2Title: "02 FAULT DETECTED",
+        node2Sub: faultInfo.label,
+        node3Title: "03 AUTO-REFUND",
+        node3Sub: simulated ? "100% Returned (Local)" : "100% Returned Testnet",
+        traceBadge: `${elapsedMs}ms`,
+        endpoint: `GET ${faultInfo.path} · 0.10 XLM`,
+        r1Key: "402 Payment Required",
+        r1Val: "1,000,000 stroops",
+        r2Key: "X-Payment-Proof (Lock)",
+        r2Val: liveLockMeta,
+        r3Key: traceKey,
+        r3Val: "100% REFUNDED",
       });
-      setTraceCard({
-        finalPillText: statusLabel,
-        finalTone: "amber",
-        r1Text: `GET /v1/quote?pair=XLM-USDC&fault=${apiScenario}`,
-        r1Meta: "0.10 XLM quote",
-        r2Text: "X-Payment-Proof: 1,000,000 stroops (0.10 XLM)",
-        r2Meta: liveLockLedger || (simulated ? "Local twin" : "Testnet"),
-        r3Code: codeLabel,
-        r3Tone: "amber",
-        r3Text: `${reason} -> refund_expired · 100% Refunded`,
-        r3Meta: simulated ? "Simulated" : "Testnet",
-      });
-      setProofCard({
+      setProofPanel({
+        badgeText: simulated ? "Simulated Local Twin" : "Refunded Stellar Testnet",
+        badgeMode: "fault",
         lockId: finalLock,
-        provider: activeProvider,
-        digestDisplay:
-          isTamperedShortcut && mutatedHash
-            ? `Mismatch: ${short(mutatedHash, 12, 6)} (refunded)`
-            : `No settlement (refund ${short(liveRefundTx || "local", 8, 4)})`,
-        digestCopy: isTamperedShortcut && mutatedHash ? mutatedHash : liveRefundTx || finalLock,
-        digestTone: "amber",
-        sourceText: provenanceText,
-        sourceTone: "amber",
-        explorerUrl: simulated
-          ? BUNDLED_PROOF.contractUrl
-          : `${EXPLORER}/tx/${liveRefundTx || TESTNET_TX.faultRefund}`,
-        explorerLabel: simulated ? "Inspect Testnet Contract ↗" : "View Refund TX on Stellar Expert ↗",
+        digestLabel: "Fault & Refund TX",
+        digestDisplay: `${reason} · ${short(liveRefundTx || "local", 4, 4)}`,
+        digestCopy: liveRefundTx || finalLock,
+        digestMode: "fault",
+        explorerUrl: simulated ? BUNDLED_PROOF.contractUrl : `${EXPLORER}/tx/${liveRefundTx || TESTNET_TX.faultRefund}`,
+        explorerLabel: simulated ? "Inspect Testnet Contract ↗" : "View on Stellar Expert ↗",
       });
     } else if (event.outcome === "denied") {
-      setRailVisual({
+      setRailConsole({
         mode: "fault",
-        badgeText: "BREAKER TRIPPED · 0.00 XLM Risked",
-        step1Desc: "Blocked by 3-Strike Guardrail · 0.00 XLM Locked",
-        step2Icon: "warning",
-        step2Desc: "Payee Denylisted After 3 Failed Strikes",
-        step3Icon: "replay",
-        step3Desc: "Click Reset to Clear Strikes and Denylist",
-      });
-      setTraceCard({
-        finalPillText: "Blocked by Guard",
-        finalTone: "amber",
-        r1Text: `GET /v1/quote?pair=XLM-USDC&fault=${apiScenario}`,
-        r1Meta: "0.00 XLM risked",
-        r2Text: "Guardrail blocked lock_escrow (payee denylisted)",
-        r2Meta: "3/3 strikes",
-        r3Code: "DENIED",
-        r3Tone: "amber",
-        r3Text: "Circuit breaker open · Click Reset to run again",
-        r3Meta: "0.00 XLM spent",
+        chipText: "BREAKER TRIPPED · 0.00 XLM",
+        node1Sub: "0.00 XLM (Blocked)",
+        node2Title: "02 GUARDRAIL DENIED",
+        node2Sub: "3/3 Strikes Hit",
+        node3Title: "03 NO SPEND RISKED",
+        node3Sub: "Click Reset to Clear",
+        traceBadge: `${elapsedMs}ms`,
+        endpoint: `GET /v1/quote?pair=XLM-USDC&fault=${apiScenario} · 0.00 XLM`,
+        r1Key: "402 Payment Required",
+        r1Val: "0 stroops locked",
+        r2Key: "Guardrail Circuit Breaker",
+        r2Val: "Payee denylisted (3/3)",
+        r3Key: "DENIED by Guard",
+        r3Val: "0.00 XLM risked",
       });
     }
   };
@@ -2762,6 +2842,7 @@ async function resetDemo() {
       renderBudget(replayBudget);
       renderEscrowRows(replayRows, replayLedger, "Recorded Stellar Testnet locks (ledgers 6179689 to 6179700)");
     }
+    selectFaultVector("500");
     renderInitialLog();
     await restoreTestnetReceipt();
     setInitialValidState();
@@ -2775,26 +2856,25 @@ async function resetDemo() {
 
 async function probeLocalBackend() {
   const isLocal = ["127.0.0.1", "localhost", "0.0.0.0"].includes(location.hostname);
-  if (!isLocal && !location.search.includes("live=1")) return;
+  if ((!isLocal || location.pathname.endsWith(".html")) && !location.search.includes("live=1")) return;
   try {
     const h = await getJson("/api/health");
     if (h.status !== "ok") return;
     liveBackend = true;
     simulated = Boolean(h.simulated);
-    if (h.payee) activeProvider = h.payee;
 
     const pill = $("backend-pill");
     const cidShort = short(BUNDLED_PROOF.contractId, 4, 4);
     if (simulated) {
       pill.classList.add("is-simulated");
       pill.title = "Live Local Backend (Simulated Twin) · Click to view Soroban Contract";
-      $("backend-pill-full").innerHTML = `Local Simulated Twin · Contract <span class="contract-short">${cidShort}</span>`;
-      $("backend-pill-short").innerHTML = `Simulated · <span class="contract-short">${cidShort}</span>`;
+      $("backend-pill-full").textContent = `Simulated Twin · ${cidShort}`;
+      $("backend-pill-short").textContent = `Simulated · ${cidShort}`;
     } else {
       pill.classList.remove("is-simulated");
       pill.title = "Live Stellar Testnet Backend · Click to view Soroban Contract";
-      $("backend-pill-full").innerHTML = `Live Stellar Testnet · Contract <span class="contract-short">${cidShort}</span>`;
-      $("backend-pill-short").innerHTML = `Live Testnet · <span class="contract-short">${cidShort}</span>`;
+      $("backend-pill-full").textContent = `Stellar Testnet · ${cidShort}`;
+      $("backend-pill-short").textContent = `Testnet · ${cidShort}`;
     }
 
     if (h.latestLedger) $("ledger").textContent = h.latestLedger;
@@ -2820,12 +2900,18 @@ $("brand-home").addEventListener("click", (e) => {
 });
 $("backend-pill").addEventListener("click", () => switchTab("contract"));
 
-// Wire Scenario Controls
-document.querySelectorAll("button[data-scenario]").forEach((btn) =>
-  btn.addEventListener("click", () => {
-    const sc = btn.dataset.scenario;
-    if (liveBackend) runLiveScenario(sc);
-    else runStaticScenario(sc);
+// Wire Primary CTA Buttons & Fault Vector Selector
+$("btn-valid-call").addEventListener("click", () => {
+  if (liveBackend) runLiveScenario("happy");
+  else runStaticScenario("happy");
+});
+$("btn-fault-call").addEventListener("click", () => {
+  if (liveBackend) runLiveScenario(selectedFault);
+  else runStaticScenario(selectedFault);
+});
+document.querySelectorAll("#fault-pills .fault-pill").forEach((pill) =>
+  pill.addEventListener("click", () => {
+    selectFaultVector(pill.dataset.fault);
   })
 );
 $("reset").addEventListener("click", resetDemo);
