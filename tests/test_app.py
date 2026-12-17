@@ -71,19 +71,26 @@ async def test_index_html_has_populated_hero_and_no_empty_pills(
     response = await h.client.get("/")
     assert response.status_code == 200
     html = response.text
-    assert "Agents Pay Only for Verified Answers" in html
+    assert "Agents pay only for answers that check out." in html
+    assert "검증된 답에만 돈을 내요." in html
     assert "CBYOCC3HFKWSVLVQ5J7P2YYJYOKOET66Y7ICGCZ44YLYDEMECN7HFS37" in html
-    assert "SETTLED · 0.10 XLM" in html
-    assert "Settled Ledger #6179690" in html
-    assert "100% Returned #6179700" in html
-    assert "0.0% UNRECOVERED SPEND" in html
-    assert "#6179689-#6179700" in html
-    assert "100.0% RECOVERED" in html
+    assert "Settled. The answer checked out." in html
+    assert "VERIFIED · ledger #6179690" in html
+    assert "API failed. Refunded in full." in html
+    assert "Fake answer caught. Not paid." in html
+    assert "0.0%" in html
+    assert "100.0%" in html
+    assert "4/4" in html
+    assert "15/15" in html
+    assert "bench/results.json" in html
     assert "94844fce3bb103df6fb0dceaa9972428ff69ab55b5e209b854c8c169fe334f47" in html
     assert "68b52c74d01d4e30fc6afa2c5c316dade363f55a3cc77618fb84e4d9f1fd1fff" in html
     assert ">VERIFIED<" in html
-    assert 'class="badge"></span>' not in html
-    assert 'id="verdict" role="status"></div>' not in html
+    assert 'role="switch"' in html
+    assert "data:image/svg+xml" in html
+    assert 'id="headline"></p>' not in html
+    assert 'id="tag"></span>' not in html
+    assert 'id="badge"></div>' not in html
     assert "cdn.tailwindcss.com" not in html
     assert "Material+Symbols" not in html
     assert "esc_9f4a" not in html
